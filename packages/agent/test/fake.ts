@@ -18,20 +18,27 @@ import {
   type TokenInfo,
 } from "@handsel/sdk";
 import { Keypair } from "@stellar/stellar-sdk";
-import type { Chain, Seat } from "../src/negotiator.ts";
-import { Negotiator } from "../src/negotiator.ts";
+import { Negotiator, type Seat } from "../src/negotiator.ts";
 import { inStages } from "../src/owner.ts";
+import type { OpenSeat } from "../src/seat.ts";
 import { template } from "../src/speaker.ts";
 import type { Plan } from "../src/strategy.ts";
 
 export const NOW = 1_800_000_000;
+export const BRIEF = "40 stacking chairs, black";
 export const xlm: TokenInfo = { address: TESTNET.contract, symbol: "XLM", decimals: 7 };
+
+type Chain = OpenSeat["chain"];
 
 export class FakeChain implements Chain {
   readonly network = TESTNET;
   ledger = 1000;
   struck: Terms[] = [];
   readonly mandates = new Map<number, Mandate>();
+
+  mandate: Chain["mandate"] = async (id) => this.mandates.get(id);
+
+  token = async () => xlm;
 
   clock: Chain["clock"] = async () => ({ ledger: this.ledger++, now: NOW });
 
@@ -70,6 +77,7 @@ export class FakeChain implements Chain {
 
 export interface Player {
   secret: OwnerSecret;
+  agentKey: string;
   signer: AuthSigner;
   mandate: Mandate;
   plan: Plan;
@@ -78,14 +86,15 @@ export interface Player {
 
 export function player(side: Side, id: number, limits: Numbers, plan: Plan): Player {
   const { secret, seals } = sealLimits(side, limits);
-  const signer = keypairSigner(Keypair.random());
+  const keypair = Keypair.random();
+  const signer = keypairSigner(keypair);
   const mandate: Mandate = {
     id,
     owner: Keypair.random().publicKey(),
     agent: signer.address,
     side,
     table: {
-      brief: hashText("40 stacking chairs, black"),
+      brief: hashText(BRIEF),
       token: TESTNET.contract,
       step: 10_000_000n,
       inspectSecs: 86_400,
@@ -94,7 +103,7 @@ export function player(side: Side, id: number, limits: Numbers, plan: Plan): Pla
     expiresAt: NOW + 3600,
     state: { kind: "open" },
   };
-  return { secret, signer, mandate, plan, limits };
+  return { secret, agentKey: keypair.secret(), signer, mandate, plan, limits };
 }
 
 export const buyerPlan: Plan = {
@@ -132,7 +141,7 @@ export function table(
       plan: me.plan,
       speaker: template,
       token: xlm,
-      brief: "40 stacking chairs, black",
+      brief: BRIEF,
       ...swap,
     });
   };
