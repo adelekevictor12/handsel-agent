@@ -28,7 +28,7 @@ import {
   type Table,
   type Terms,
 } from "./contract.ts";
-import { isErrorCode, Refused, TxFailed } from "./errors.ts";
+import { isErrorCode, NoAnswer, Refused, TxFailed } from "./errors.ts";
 import type { Authority, Seals } from "./limits.ts";
 import type { Network } from "./network.ts";
 import { checkOffer, type Offer, type OfferFacts, signOffer } from "./offer.ts";
@@ -122,12 +122,7 @@ async function patiently<T>(ask: () => Promise<T>): Promise<T> {
       // The server's own errors arrive as plain objects, not as `Error`s.
       const { code, message = "" } = error as { code?: unknown; message?: string };
       const ourFault = code === -32600 || code === -32601 || code === -32602;
-      if (ourFault || wait > LONGEST_WAIT) {
-        throw new TxFailed(
-          "The Stellar network did not answer.",
-          `${code ?? ""} ${message}`.trim(),
-        );
-      }
+      if (ourFault || wait > LONGEST_WAIT) throw new NoAnswer(`${code ?? ""} ${message}`.trim());
     }
     await sleep(wait * (0.5 + Math.random()));
   }

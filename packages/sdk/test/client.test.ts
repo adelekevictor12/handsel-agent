@@ -1,7 +1,15 @@
 /** What the client does when public servers are having a bad day. Nothing here goes online. */
-import { Asset, Keypair, Operation, rpc, type Transaction } from "@stellar/stellar-sdk";
+import {
+  Asset,
+  Keypair,
+  Operation,
+  rpc,
+  type Transaction,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Handpenny, keypairSigner } from "../src/client.ts";
+import { NoAnswer } from "../src/errors.ts";
 import { TESTNET } from "../src/network.ts";
 
 const ADA = "GBZXN7PIRZGNMHGA7MUUUF4GWPY5AYPV6LY4UV2GL6VJGIQRXFDNMADI";
@@ -40,7 +48,9 @@ describe("a busy network", () => {
   it("is given up on in the end, with a sentence a person can read", async () => {
     const handpenny = new Handpenny(TESTNET);
     vi.spyOn(handpenny.rpc, "getLatestLedger").mockRejectedValue(new Error("503"));
-    await expect(hurry(handpenny.clock())).rejects.toThrow("The Stellar network did not answer.");
+    const failed = await hurry(handpenny.clock()).catch((error: unknown) => error);
+    expect(failed).toBeInstanceOf(NoAnswer);
+    expect(failed).toMatchObject({ message: "The Stellar network did not answer.", detail: "503" });
   });
 
   it("is not asked again when the question was wrong", async () => {
