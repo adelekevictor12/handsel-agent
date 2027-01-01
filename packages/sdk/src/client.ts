@@ -235,6 +235,19 @@ export class Handpenny {
     });
   }
 
+  /** Send ordinary Stellar operations, for example to let an account hold USDC. */
+  transact(signer: Signer, operations: xdr.Operation[]): Promise<Receipt> {
+    return this.#inTurn(signer, async () => {
+      const source = await patiently(() => this.rpc.getAccount(signer.address));
+      const draft = new TransactionBuilder(source, {
+        fee: INCLUSION_FEE,
+        networkPassphrase: this.network.passphrase,
+      });
+      for (const operation of operations) draft.addOperation(operation);
+      return this.#submit(signer, draft.setTimeout(TIMEOUT).build());
+    });
+  }
+
   // ---- owners, before the handshake ----
 
   /**
@@ -499,14 +512,19 @@ export class Handpenny {
     return (await this.#simulate(tx)).result.retval;
   }
 
-  /** Send a transaction and wait for it. Writes from one account go one at a time. */
+  /** Call a contract and wait for it. */
   #send(signer: Signer, call: Call): Promise<Sent> {
+    return this.#inTurn(signer, () => this.#sendOnce(signer, call));
+  }
+
+  /** Writes from one account go one at a time. */
+  #inTurn(signer: Signer, write: () => Promise<Sent | Error>): Promise<Sent> {
     const before = this.#turns.get(signer.address) ?? Promise.resolve();
     const turn = before
       .catch(() => undefined)
       .then(async () => {
         for (let tries = 0; ; tries++) {
-          const sent = await this.#sendOnce(signer, call);
+          const sent = await write();
           if (!(sent instanceof Error)) return sent;
           // It failed on-chain, so nothing happened and trying again is safe. If
           // the cause is still there, simulation will name it this time.
@@ -519,13 +537,17 @@ export class Handpenny {
 
   /** Returns an error if the transaction failed on-chain, and throws if it never got there. */
   async #sendOnce(signer: Signer, call: Call): Promise<Sent | Error> {
-    const { passphrase } = this.network;
     const source = await patiently(() => this.rpc.getAccount(signer.address));
     const draft = this.#build(source, call);
     const sim = await this.#simulate(call.like ? this.#build(source, call.like) : draft);
     if (call.creates) this.#allowForOthers(call.creates, sim);
     if (call.like) swapNonces(sim.transactionData, call.like, call);
-    const ready = rpc.assembleTransaction(draft, sim).build();
+    return this.#submit(signer, rpc.assembleTransaction(draft, sim).build());
+  }
+
+  /** Sign a finished transaction, send it and wait for the ledger that has it. */
+  async #submit(signer: Signer, ready: Transaction): Promise<Sent | Error> {
+    const { passphrase } = this.network;
     const signed = await signer.signTransaction(ready.toXDR(), passphrase);
     const tx = TransactionBuilder.fromXDR(signed, passphrase);
 
