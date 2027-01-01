@@ -8,7 +8,7 @@ npx --yes --package=BASE/AGENT handpenny demo
 ```
 
 Both packages use the contract at
-[`CCSCUVQEPUNKKOGD7CQ4FZY7WLVAZZBL7CDADJMDEHTH4DPRPIQ2WG3Y`](https://stellar.expert/explorer/testnet/contract/CCSCUVQEPUNKKOGD7CQ4FZY7WLVAZZBL7CDADJMDEHTH4DPRPIQ2WG3Y)
+[`CDPEZJVZRKU2SGKL453BIHTTKALULHL6DYE4LV4DRZDR6QWJMOE7KL2X`](https://stellar.expert/explorer/testnet/contract/CDPEZJVZRKU2SGKL453BIHTTKALULHL6DYE4LV4DRZDR6QWJMOE7KL2X)
 on testnet.
 
 Check where a file came from with:
