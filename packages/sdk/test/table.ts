@@ -1,12 +1,12 @@
 /** A buyer, a seller and a table for tests. Everything is made up and off-chain. */
-import { Keypair, Networks } from "@stellar/stellar-sdk";
+import { Keypair, Networks, StrKey } from "@stellar/stellar-sdk";
 import type { Mandate, Table } from "../src/contract.ts";
 import { Authority, type Numbers, type OwnerSecret, sealLimits } from "../src/limits.ts";
 import type { OfferContext } from "../src/offer.ts";
 import type { Side } from "../src/seal.ts";
 import { hashText } from "../src/text.ts";
 
-export const CONTRACT = "CCAY5FNG3NBENBFVAEVREPB5PFPHBANQFKIYLAZYQXIZALBBHPHTDV66";
+export const CONTRACT = StrKey.encodeContract(Buffer.alloc(32, 7));
 export const PASSPHRASE = Networks.TESTNET;
 export const NOW = 1_800_000_000;
 export const LEDGER = 1000;
