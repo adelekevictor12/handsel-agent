@@ -34,11 +34,11 @@ describe("a bargain on testnet", () => {
     // the days right, and passes off the slip for 1,500 as proof of 1,600.
     const best = granted.slipsFor({ ...offer.terms, price: 1500 });
     const forged = { slipsFor: () => best } as unknown as Authority;
-    await expect(handsel.strike(buyer.agent, offer, forged)).rejects.toMatchObject({
-      name: "Refused",
-      reason: "BuyerPrice",
-      code: 20,
-    });
+    const refusal = { name: "Refused", reason: "BuyerPrice", code: 20 };
+    await expect(handsel.strike(buyer.agent, offer, forged)).rejects.toMatchObject(refusal);
+    await expect(handsel.rehearse(buyer.agent.address, offer, forged)).rejects.toMatchObject(
+      refusal,
+    );
   });
 
   it("strikes at an agreed price, pays the deposit and holds the rest", async () => {
@@ -48,6 +48,9 @@ describe("a bargain on testnet", () => {
 
     const before = await handsel.balance(XLM, seller.owner.address);
     const granted = Authority.grant(buyer.secret, { price: 1400, deposit: 30, days: 21 });
+    // A rehearsal goes through and leaves everything as it was.
+    await handsel.rehearse(buyer.agent.address, offer, granted);
+    expect((await handsel.mandate(offer.terms.buy))?.state).toEqual({ kind: "open" });
     const struck = await handsel.strike(buyer.agent, offer, granted);
     const { total, deposit, held } = split(table.step, 1350, 30);
 

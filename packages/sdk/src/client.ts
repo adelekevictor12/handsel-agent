@@ -291,16 +291,26 @@ export class Handsel {
     offer: Offer,
     authority: Authority,
   ): Promise<Receipt & { id: number }> {
-    const { contract } = this.network;
+    return withId(await this.#send(taker, this.#strikeCall(offer, authority)));
+  }
+
+  /**
+   * Ask the contract whether it would strike this, without sending anything.
+   * Costs nothing. Throws what `strike` would throw.
+   */
+  async rehearse(taker: string, offer: Offer, authority: Authority): Promise<void> {
+    await this.#simulate(this.#build(new Account(taker, "0"), this.#strikeCall(offer, authority)));
+  }
+
+  #strikeCall(offer: Offer, authority: Authority): Call {
     const mine = authority.slipsFor(offer.terms);
     const [buySlips, sellSlips] = offer.by === "buy" ? [offer.slips, mine] : [mine, offer.slips];
     const own = new xdr.SorobanAuthorizationEntry({
       credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
-      rootInvocation: strikeInvocation(contract, offer.terms),
+      rootInvocation: strikeInvocation(this.network.contract, offer.terms),
     });
     const args = encode.strike(offer.terms, buySlips, sellSlips);
-    const auth = [offer.auth, own];
-    return withId(await this.#send(taker, { method: "strike", args, auth, creates: "Bargain" }));
+    return { method: "strike", args, auth: [offer.auth, own], creates: "Bargain" };
   }
 
   // ---- owners, after the handshake ----
