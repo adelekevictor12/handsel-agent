@@ -1,5 +1,5 @@
 /** The contract's types as plain TypeScript, and how they become ledger values. */
-import { Address, xdr } from "@stellar/stellar-sdk";
+import { Address, scValToBigInt, xdr } from "@stellar/stellar-sdk";
 import { Spec } from "@stellar/stellar-sdk/contract";
 import type { Numbers, Seals, Slips } from "./limits.ts";
 import type { Side } from "./seal.ts";
@@ -223,6 +223,7 @@ export const encode = {
 };
 
 export const decode = {
+  amount: (value: xdr.ScVal): bigint => scValToBigInt(value),
   terms: (value: xdr.ScVal): Terms => rawTerms(spec.scValToNative<Terms>(value, udt("Terms"))),
   counts: (value: xdr.ScVal): Counts => spec.scValToNative<Counts>(value, udt("Counts")),
   mandate(id: number, value: xdr.ScVal): Mandate {
@@ -267,12 +268,25 @@ export const decode = {
 
 /** The exact call an agent authorizes when it makes an offer: `strike(terms)`. */
 export function strikeInvocation(contract: string, terms: Terms): xdr.SorobanAuthorizedInvocation {
+  return invocation(contract, "strike", [encode.terms(terms)]);
+}
+
+/** The exact call an owner authorizes when they propose a split. */
+export function settleInvocation(
+  contract: string,
+  bargain: number,
+  toSeller: bigint,
+): xdr.SorobanAuthorizedInvocation {
+  return invocation(contract, "settle", encode.idAndAmount(bargain, toSeller));
+}
+
+function invocation(contract: string, functionName: string, args: xdr.ScVal[]) {
   return new xdr.SorobanAuthorizedInvocation({
     function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
       new xdr.InvokeContractArgs({
         contractAddress: new Address(contract).toScAddress(),
-        functionName: "strike",
-        args: [encode.terms(terms)],
+        functionName,
+        args,
       }),
     ),
     subInvocations: [],

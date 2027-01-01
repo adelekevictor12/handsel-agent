@@ -6,7 +6,7 @@ import type { OfferContext } from "../src/offer.ts";
 import type { Side } from "../src/seal.ts";
 import { hashText } from "../src/text.ts";
 
-export const CONTRACT = "CCPA7HPAO3YQVE25FG5NXU66SL4ERPS7VLMMM6IVLUWWSWQVT3ISIH4Q";
+export const CONTRACT = "CCAY5FNG3NBENBFVAEVREPB5PFPHBANQFKIYLAZYQXIZALBBHPHTDV66";
 export const PASSPHRASE = Networks.TESTNET;
 export const NOW = 1_800_000_000;
 export const LEDGER = 1000;

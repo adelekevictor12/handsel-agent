@@ -65,7 +65,7 @@ describe("signing", () => {
 describe("a dishonest offer", () => {
   it("cannot change the price after signing", () => {
     const edited = { ...offer, terms: { ...terms, price: 1400 } };
-    expect(() => readOffer(edited, where)).toThrow("signed something else");
+    expect(() => readOffer(edited, where)).toThrow("for something else");
   });
 
   it("cannot be signed by another key", async () => {

@@ -6,16 +6,14 @@
 import {
   Address,
   authorizeInvocation,
-  buildAuthorizationEntryPreimage,
-  hash,
-  inspectAuthEntry,
-  Keypair,
+  type Keypair,
   type SigningCallback,
   xdr,
 } from "@stellar/stellar-sdk";
+import { BadSignature, fromBase64Url, readAuth, toBase64Url } from "./auth.ts";
 import { decode, type Mandate, sameTable, strikeInvocation, type Terms } from "./contract.ts";
 import { type Authority, type Field, firstUnproven, type Slips } from "./limits.ts";
-import { SEAL_BYTES, type Side, sameBytes } from "./seal.ts";
+import { SEAL_BYTES, type Side } from "./seal.ts";
 
 export interface Offer {
   /** The Handsel contract this offer is for. */
@@ -37,7 +35,7 @@ export interface OfferFacts {
 }
 
 /** The offer is broken, out of date, or not what it claims to be. */
-export class BadOffer extends Error {
+export class BadOffer extends BadSignature {
   override name = "BadOffer";
 }
 
@@ -76,26 +74,12 @@ export function readOffer(
   where: { contract: string; passphrase: string },
 ): OfferFacts {
   if (offer.contract !== where.contract) throw new BadOffer("it is for a different contract");
-  const info = inspectAuthEntry(offer.auth);
-  const { address: agent, nonce, signatureExpirationLedger: expiresLedger } = info;
-  if (agent === null || nonce === null || expiresLedger === null) {
-    throw new BadOffer("it does not name the agent that signed it");
-  }
-  if (!agent.startsWith("G")) throw new BadOffer("only account agents (G...) are supported");
-
-  const expected = strikeInvocation(offer.contract, offer.terms);
-  if (!sameBytes(info.invocation.toXdr(), expected.toXdr())) {
-    throw new BadOffer("the agent signed something else");
-  }
-  const payload = hash(
-    buildAuthorizationEntryPreimage(offer.auth, expiresLedger, where.passphrase).toXdr(),
+  const { by, ...facts } = readAuth(
+    offer.auth,
+    strikeInvocation(offer.contract, offer.terms),
+    where.passphrase,
   );
-  const key = Keypair.fromPublicKey(agent);
-  const signatures = info.signers.flatMap((signer) => signer.signatures ?? []);
-  if (!signatures.some((s) => s.publicKey === agent && key.verify(payload, s.signature))) {
-    throw new BadOffer("the signature does not match");
-  }
-  return { agent, expiresLedger, nonce };
+  return { agent: by, ...facts };
 }
 
 /** What the reader of an offer knows: both mandates from the chain, and the time. */
@@ -182,14 +166,4 @@ export function decodeOffer(text: string): Offer {
   } catch {
     throw new BadOffer("it could not be read. Part of it may be missing");
   }
-}
-
-function toBase64Url(bytes: Uint8Array): string {
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
-  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(text: string): Uint8Array {
-  const binary = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
