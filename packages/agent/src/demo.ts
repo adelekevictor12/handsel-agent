@@ -73,6 +73,8 @@ export interface Owner {
   side: Side;
   owner: AuthSigner;
   agent: AuthSigner;
+  /** The agent's secret key, for a seat file. */
+  agentKey: string;
   secret: OwnerSecret;
   mandate: Mandate;
 }
@@ -106,10 +108,18 @@ export async function setTable(
   options: DemoOptions,
 ): Promise<DemoTable> {
   const { onProgress } = options;
-  const fresh = () => keypairSigner(Keypair.random());
+  const person = (side: Side, { limits }: Party) => {
+    const agentKey = Keypair.random();
+    return {
+      owner: keypairSigner(Keypair.random()),
+      agent: keypairSigner(agentKey),
+      agentKey: agentKey.secret(),
+      ...sealLimits(side, limits),
+    };
+  };
   const people = {
-    buy: { owner: fresh(), agent: fresh(), ...sealLimits("buy", scenario.buyer.limits) },
-    sell: { owner: fresh(), agent: fresh(), ...sealLimits("sell", scenario.seller.limits) },
+    buy: person("buy", scenario.buyer),
+    sell: person("sell", scenario.seller),
   };
 
   onProgress?.({ step: "accounts" });

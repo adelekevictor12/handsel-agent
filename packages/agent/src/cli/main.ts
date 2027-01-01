@@ -2,18 +2,26 @@
 import { parseArgs } from "node:util";
 import { chat } from "../openai.ts";
 import { type Speaker, template } from "../speaker.ts";
-import { demo } from "./demo.ts";
+import { sendAuthority } from "../wire.ts";
 import { line } from "./print.ts";
 
 const HELP = `handsel: an agent that haggles inside limits its owner sealed on Stellar
 
-  handsel demo                  two agents haggle and strike a real bargain on testnet
+  handsel demo                     two agents haggle and strike a real bargain on testnet
+  handsel seats [dir]              make two testnet owners and write a seat file for each agent
+  handsel serve --seat <file>      put an agent at a URL (--port, default 8787)
+  handsel haggle <url> --seat <file>
+                                   send an agent to haggle with the one at a URL
+  handsel mcp --seat <file>        give your own assistant the seat, over MCP
+  handsel raise <url> <code>       send an agent more authority from its owner
 
-Who does the talking:
-  --speaker template            plain sentences, no model (default)
-  --speaker claude              Claude. Needs ANTHROPIC_API_KEY or \`ant auth login\`
-  --speaker <model> --url <url> any OpenAI-style server, for example
-                                --speaker qwen2.5:7b --url http://localhost:11434/v1`;
+Who does the talking, for demo, serve and haggle:
+  --speaker template               plain sentences, no model (default)
+  --speaker claude                 Claude. Needs ANTHROPIC_API_KEY or \`ant auth login\`
+  --speaker <model> --url <url>    any OpenAI-style server, for example
+                                   --speaker qwen2.5:7b --url http://localhost:11434/v1
+
+A seat file without an agentKey takes the key from HANDSEL_AGENT_KEY.`;
 
 async function pickSpeaker(name: string, url: string | undefined): Promise<Speaker> {
   if (name === "template") return template;
@@ -22,20 +30,41 @@ async function pickSpeaker(name: string, url: string | undefined): Promise<Speak
   return chat({ baseUrl: url, model: name, apiKey: process.env.HANDSEL_MODEL_KEY });
 }
 
+/** Something the command cannot do without. */
+function need(value: string | undefined, what: string): string {
+  if (value === undefined) throw new Error(`this command needs ${what}. Try --help`);
+  return value;
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      seat: { type: "string" },
+      port: { type: "string", default: "8787" },
       speaker: { type: "string", default: "template" },
       url: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
-  const [command] = positionals;
+  const [command, first, second] = positionals;
   if (values.help || command === undefined) return line(HELP);
+  const seat = () => need(values.seat, "--seat <file>");
+  const speaker = () => pickSpeaker(values.speaker, values.url);
   switch (command) {
     case "demo":
-      return demo(await pickSpeaker(values.speaker, values.url));
+      return (await import("./demo.ts")).demo(await speaker());
+    case "seats":
+      return (await import("./seats.ts")).seats(first ?? ".handsel");
+    case "serve":
+      return (await import("./haggle.ts")).serve(seat(), Number(values.port), await speaker());
+    case "haggle":
+      return (await import("./haggle.ts")).haggle(seat(), need(first, "a URL"), await speaker());
+    case "mcp":
+      return (await import("./haggle.ts")).mcp(seat());
+    case "raise":
+      await sendAuthority(need(first, "a URL"), need(second, "an authority code"));
+      return line("It can go further now.");
     default:
       throw new Error(`there is no command called ${command}. Try --help`);
   }
