@@ -4,7 +4,8 @@
  * price its owner never allowed.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { Authority } from "../src/limits.ts";
+import { Refused } from "../src/errors.ts";
+import { Authority, sealLimits } from "../src/limits.ts";
 import { split } from "../src/money.ts";
 import { decodeOffer, encodeOffer } from "../src/offer.ts";
 import { hashText } from "../src/text.ts";
@@ -39,6 +40,35 @@ describe("a bargain on testnet", () => {
     await expect(handpenny.rehearse(buyer.agent.address, offer, forged)).rejects.toMatchObject(
       refusal,
     );
+  });
+
+  it("puts such a refusal on the ledger when asked to", async () => {
+    const { buyer, seller, ids, offerAt } = pair;
+    const granted = Authority.grant(buyer.secret, buyer.secret.limits);
+    const { ledger } = await handpenny.clock();
+    const honest = { ...ids, price: 1500, deposit: 30, days: 14 };
+    const like = await handpenny.offer(buyer.agent, honest, granted, ledger + 100);
+    // The key is real and so is the signature. Only the slip proves too little.
+    const made = sealLimits("buy", { price: 1750, deposit: 30, days: 14 });
+    const reach = Authority.grant(made.secret, made.secret.limits);
+    const greedy = await handpenny.offer(
+      buyer.agent,
+      { ...honest, price: 1750 },
+      reach,
+      ledger + 100,
+    );
+    const offer = { ...greedy, slips: like.slips };
+
+    const sellers = Authority.grant(seller.secret, seller.secret.limits);
+    const refused = await handpenny
+      .strikeAnyway(seller.agent, offer, sellers, like)
+      .catch((error: unknown) => error);
+    if (!(refused instanceof Refused) || !refused.hash) throw refused;
+    expect(refused.reason).toBe("BuyerPrice");
+    expect((await handpenny.rpc.getTransaction(refused.hash)).status).toBe("FAILED");
+    // Nothing else happened: both mandates are as good as before.
+    await handpenny.check(await offerAt(1350));
+    console.log({ refused: refused.hash });
   });
 
   it("strikes at an agreed price, pays the deposit and holds the rest", async () => {

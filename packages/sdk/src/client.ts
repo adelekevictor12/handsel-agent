@@ -2,11 +2,13 @@
 import {
   Account,
   Address,
+  inspectAuthEntry,
   type Keypair,
   nativeToScVal,
   Operation,
   rpc,
   type SigningCallback,
+  type SorobanDataBuilder,
   scValToNative,
   type Transaction,
   TransactionBuilder,
@@ -295,6 +297,25 @@ export class Handpenny {
   }
 
   /**
+   * Strike without asking the network first, so that a refusal goes on the
+   * ledger, where anyone can look it up. `strike` stops before that. Throws
+   * `Refused` with the transaction's hash, and costs the taker the fee.
+   *
+   * A transaction declares what it is going to touch, and the network only works
+   * that out for calls that succeed. This borrows the list from `like`, an offer
+   * between the same two mandates that the contract would take.
+   */
+  async strikeAnyway(
+    taker: Signer,
+    offer: Offer,
+    authority: Authority,
+    like: Offer,
+  ): Promise<Receipt & { id: number }> {
+    const call = this.#strikeCall(offer, authority);
+    return withId(await this.#send(taker, { ...call, like: this.#strikeCall(like, authority) }));
+  }
+
+  /**
    * Ask the contract whether it would strike this, without sending anything.
    * Costs nothing. Throws what `strike` would throw.
    */
@@ -446,8 +467,9 @@ export class Handpenny {
     const { passphrase } = this.network;
     const source = await patiently(() => this.rpc.getAccount(signer.address));
     const draft = this.#build(source, call);
-    const sim = await this.#simulate(draft);
+    const sim = await this.#simulate(call.like ? this.#build(source, call.like) : draft);
     if (call.creates) this.#allowForOthers(call.creates, sim);
+    if (call.like) swapNonces(sim.transactionData, call.like, call);
     const ready = rpc.assembleTransaction(draft, sim).build();
     const signed = await signer.signTransaction(ready.toXDR(), passphrase);
     const tx = TransactionBuilder.fromXDR(signed, passphrase);
@@ -549,6 +571,8 @@ interface Call {
   auth?: xdr.SorobanAuthorizationEntry[];
   /** Set if the call stores something under the next free id. */
   creates?: StorageKind;
+  /** A call that works and touches the same storage. Set it to send one that does not work. */
+  like?: Call;
 }
 
 type Sent = Receipt & { value: unknown };
@@ -566,6 +590,28 @@ const TOKEN_ERRORS: Record<number, string> = {
 };
 
 const address = (text: string) => new Address(text).toScVal();
+
+/** Each signature is good for one use. The network ticks it off under a key of its own. */
+function nonceKeys({ auth = [] }: Call): xdr.LedgerKey[] {
+  return auth.flatMap((entry) => {
+    const { address: signer, nonce } = inspectAuthEntry(entry);
+    if (signer === null || nonce === null) return [];
+    return xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: new Address(signer).toScAddress(),
+        key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce })),
+        durability: xdr.ContractDataDurability.temporary,
+      }),
+    );
+  });
+}
+
+/** Two calls that touch the same storage still carry different signatures. */
+function swapNonces(declared: SorobanDataBuilder, from: Call, to: Call) {
+  const old = new Set(nonceKeys(from).map((key) => key.toXdr("base64")));
+  const kept = declared.getReadWrite().filter((key) => !old.has(key.toXdr("base64")));
+  declared.setReadWrite([...kept, ...nonceKeys(to)]);
+}
 
 function withId({ value, ...receipt }: Sent): Receipt & { id: number } {
   return { ...receipt, id: Number(value) };
