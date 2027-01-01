@@ -18,11 +18,18 @@ export const table: Table = {
   inspectSecs: 60,
 };
 
-const fresh = () => keypairSigner(Keypair.random());
+export const fresh = () => keypairSigner(Keypair.random());
 
-export async function openPair() {
+/** `soonest` is the fewest days the seller would ever agree to deliver in. */
+export async function openPair({
+  arbiter,
+  soonest = 7,
+}: {
+  arbiter?: string;
+  soonest?: number;
+} = {}) {
   const buy = sealLimits("buy", { price: 1500, deposit: 40, days: 30 });
-  const sell = sealLimits("sell", { price: 1200, deposit: 20, days: 7 });
+  const sell = sealLimits("sell", { price: 1200, deposit: 20, days: soonest });
   const buyer = { owner: fresh(), agent: fresh(), ...buy };
   const seller = { owner: fresh(), agent: fresh(), ...sell };
 
@@ -31,8 +38,9 @@ export async function openPair() {
 
   const clock = await handsel.clock();
   const expiresAt = clock.now + 3600;
-  const open = (who: typeof buyer, side: "buy" | "sell") =>
-    handsel.open(who.owner, { agent: who.agent.address, side, table, seals: who.seals, expiresAt });
+  const agreed = arbiter ? { ...table, arbiter } : table;
+  const open = ({ owner, agent, seals }: typeof buyer, side: "buy" | "sell") =>
+    handsel.open(owner, { agent: agent.address, side, table: agreed, seals, expiresAt });
   const [approved, bought, sold] = await Promise.all([
     handsel.approve(buyer.owner, XLM, 5_000_000_000n, { ...clock, expiresAt }),
     open(buyer, "buy"),
@@ -40,14 +48,20 @@ export async function openPair() {
   ]);
   const ids = { buy: bought.id, sell: sold.id };
 
-  /** The seller's agent offers this price, at 30% deposit and 14 days. */
-  const offerAt = async (price: number) => {
+  /** The seller's agent offers this price, at 30% deposit. */
+  const offerAt = async (price: number, days = 14) => {
     const { ledger } = await handsel.clock();
     const full = Authority.grant(seller.secret, seller.secret.limits);
-    const terms = { ...ids, price, deposit: 30, days: 14 };
+    const terms = { ...ids, price, deposit: 30, days };
     return handsel.offer(seller.agent, terms, full, ledger + 200);
   };
-  return { buyer, seller, ids, offerAt, costs: { approve: approved.fee, open: bought.fee } };
+  /** The buyer's agent takes that offer. Returns the number of the bargain. */
+  const strikeAt = async (price: number, days?: number) => {
+    const granted = Authority.grant(buyer.secret, buyer.secret.limits);
+    return (await handsel.strike(buyer.agent, await offerAt(price, days), granted)).id;
+  };
+  const costs = { approve: approved.fee, open: bought.fee };
+  return { buyer, seller, ids, offerAt, strikeAt, costs };
 }
 
 export type Pair = Awaited<ReturnType<typeof openPair>>;

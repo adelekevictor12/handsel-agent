@@ -5,7 +5,7 @@ import base from "./vitest.config.ts";
 const config = mergeConfig(base, {});
 config.test = {
   include: ["packages/*/live/**/*.test.ts"],
-  testTimeout: 90_000,
+  testTimeout: 180_000,
   hookTimeout: 90_000,
 };
 export default config;
