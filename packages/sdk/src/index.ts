@@ -1,4 +1,18 @@
+export {
+  type Bargain,
+  type BargainState,
+  type Counts,
+  isOpen,
+  type Mandate,
+  type MandateState,
+  sameTable,
+  type Table,
+  type Terms,
+} from "./contract.ts";
+export * from "./errors.ts";
 export * from "./limits.ts";
 export * from "./money.ts";
+export * from "./network.ts";
+export * from "./offer.ts";
 export * from "./seal.ts";
 export * from "./text.ts";
