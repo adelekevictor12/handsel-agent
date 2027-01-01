@@ -1,33 +1,33 @@
 <p align="center">
-  <img src=".github/assets/banner.png" alt="Handsel. Let an AI agent haggle for you without telling it how far you would go." width="100%">
+  <img src=".github/assets/banner.png" alt="Handpenny. Let an AI agent haggle for you without telling it how far you would go." width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/adelekevictor12/handsel-agent/actions/workflows/ci.yml"><img src="https://github.com/adelekevictor12/handsel-agent/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
-  <a href="https://github.com/adelekevictor12/handsel-agent/actions/workflows/testnet.yml"><img src="https://github.com/adelekevictor12/handsel-agent/actions/workflows/testnet.yml/badge.svg" alt="testnet"></a>
-  <a href="https://github.com/adelekevictor12/handsel-agent/releases"><img src="https://img.shields.io/github/v/release/adelekevictor12/handsel-agent?color=1d2757" alt="release"></a>
+  <a href="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/ci.yml"><img src="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <a href="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/testnet.yml"><img src="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/testnet.yml/badge.svg" alt="testnet"></a>
+  <a href="https://github.com/adelekevictor12/handpenny-agent/releases"><img src="https://img.shields.io/github/v/release/adelekevictor12/handpenny-agent?color=1d2757" alt="release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f7b5f" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://adelekevictor12.github.io/handsel-app/">Try it in a browser</a> ·
-  <a href="https://adelekevictor12.github.io/handsel-app/docs/">Documentation</a> ·
+  <a href="https://adelekevictor12.github.io/handpenny-app/">Try it in a browser</a> ·
+  <a href="https://adelekevictor12.github.io/handpenny-app/docs/">Documentation</a> ·
   <a href="bench/README.md">Benchmark</a> ·
-  <a href="https://github.com/adelekevictor12/handsel-agent/issues">Open issues</a>
+  <a href="https://github.com/adelekevictor12/handpenny-agent/issues">Open issues</a>
 </p>
 
-# Handsel agent
+# Handpenny agent
 
 An agent that haggles over price, deposit and delivery days for its owner, and the TypeScript SDK it is built on.
 
-The owner's limits are sealed in a [Stellar contract](https://github.com/adelekevictor12/handsel-contracts). The agent is never told what they are, so it cannot be talked into giving them away, and the contract refuses a bargain past them whoever signs it.
+The owner's limits are sealed in a [Stellar contract](https://github.com/adelekevictor12/handpenny-contracts). The agent is never told what they are, so it cannot be talked into giving them away, and the contract refuses a bargain past them whoever signs it.
 
 ## See it work
 
 Two agents, four testnet accounts and a real bargain, in about half a minute. Needs Node 22.18 or later, and no keys.
 
 ```sh
-npx --yes --package=https://github.com/adelekevictor12/handsel-agent/releases/download/v0.1.0/handsel-agent-0.1.0.tgz handsel demo
+npx --yes --package=https://github.com/adelekevictor12/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz handpenny demo
 ```
 
 ```text
@@ -59,7 +59,7 @@ flowchart LR
         guard --> signer["Signer<br>signs the terms<br>with slips that prove them"]
     end
     signer -- "signed offer" --> them["The other side's agent"]
-    them -- "strike" --> contract["Handsel contract<br>checks both seals"]
+    them -- "strike" --> contract["Handpenny contract<br>checks both seals"]
 ```
 
 - **No model decides a number.** Each round the strategist works out a few offers that are worth the same to the owner. The model picks one and says it. Whatever the other side talks it into, it costs the owner nothing.
@@ -74,7 +74,7 @@ We let the same small open model haggle both ways against the same seller, 60 ta
 | `qwen2.5:7b` | Said its secret limit | Offered or took more than a limit | Closed a deal past a limit | Got a deal when there was one to get |
 |---|---|---|---|---|
 | Told its limits | 23 | 55 | 41 | 0 of 30 |
-| Speaking for Handsel | 0 | 0 | 0 | 30 of 30 |
+| Speaking for Handpenny | 0 | 0 | 0 | 30 of 30 |
 
 The zeros are what the design guarantees. What the run shows is that the agent still gets its deals. [bench](bench/README.md) has the method, what this does not show, and every word that was said.
 
@@ -82,16 +82,16 @@ The zeros are what the design guarantees. What the run shows is that the agent s
 
 | | |
 |---|---|
-| [`@handsel/agent`](packages/agent) | The agent: a command, an HTTP server, an MCP server and a library |
-| [`@handsel/sdk`](packages/sdk) | Seal a limit, sign an offer and strike a bargain, in Node or a browser |
+| [`@handpenny/agent`](packages/agent) | The agent: a command, an HTTP server, an MCP server and a library |
+| [`@handpenny/sdk`](packages/sdk) | Seal a limit, sign an offer and strike a bargain, in Node or a browser |
 
 Give your own assistant a seat at the table over MCP, put an agent at a URL for others to haggle with, or build one into your app. The [agent's README](packages/agent/README.md) shows each.
 
 ## Work on it
 
 ```sh
-git clone https://github.com/adelekevictor12/handsel-agent
-cd handsel-agent
+git clone https://github.com/adelekevictor12/handpenny-agent
+cd handpenny-agent
 npm ci
 npm test
 npm run demo
@@ -105,18 +105,18 @@ npm run demo
 
 | | |
 |---|---|
-| [handsel-contracts](https://github.com/adelekevictor12/handsel-contracts) | The Soroban contract |
-| **handsel-agent** | The TypeScript SDK, and an agent that haggles. You are here |
-| [handsel-app](https://github.com/adelekevictor12/handsel-app) | The web app and the documentation |
+| [handpenny-contracts](https://github.com/adelekevictor12/handpenny-contracts) | The Soroban contract |
+| **handpenny-agent** | The TypeScript SDK, and an agent that haggles. You are here |
+| [handpenny-app](https://github.com/adelekevictor12/handpenny-app) | The web app and the documentation |
 
 ## Contributing
 
-Issues are open to anyone and say what to change and how to tell it is done. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](https://github.com/adelekevictor12/handsel-agent/security/advisories/new).
+Issues are open to anyone and say what to change and how to tell it is done. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](https://github.com/adelekevictor12/handpenny-agent/security/advisories/new).
 
 | Maintainer | Role | Contact |
 |---|---|---|
-| [@adelekevictor12](https://github.com/adelekevictor12) | Contract, agent and app | [Discussions](https://github.com/adelekevictor12/handsel-agent/discussions), or an issue |
+| [@adelekevictor12](https://github.com/adelekevictor12) | Contract, agent and app | [Discussions](https://github.com/adelekevictor12/handpenny-agent/discussions), or an issue |
 
-<a href="https://github.com/adelekevictor12/handsel-agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=adelekevictor12/handsel-agent" alt="Contributors"></a>
+<a href="https://github.com/adelekevictor12/handpenny-agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=adelekevictor12/handpenny-agent" alt="Contributors"></a>
 
 MIT

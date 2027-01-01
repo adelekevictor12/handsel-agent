@@ -1,10 +1,10 @@
-The Handsel SDK and agent, ready to install from a URL. They are not on npm yet.
+The Handpenny SDK and agent, ready to install from a URL. They are not on npm yet.
 
 Watch two agents haggle and strike a real bargain on testnet. It takes about half
 a minute and needs no keys:
 
 ```sh
-npx --yes --package=BASE/AGENT handsel demo
+npx --yes --package=BASE/AGENT handpenny demo
 ```
 
 Both packages use the contract at

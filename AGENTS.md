@@ -1,26 +1,26 @@
 # Instructions for coding agents
 
-This file is a complete brief for an AI agent (or a person) working on this repository. For what the contract does, read [SPEC.md](https://github.com/adelekevictor12/handsel-contracts/blob/main/SPEC.md) in `handsel-contracts`. Where the two disagree, `SPEC.md` is right.
+This file is a complete brief for an AI agent (or a person) working on this repository. For what the contract does, read [SPEC.md](https://github.com/adelekevictor12/handpenny-contracts/blob/main/SPEC.md) in `handpenny-contracts`. Where the two disagree, `SPEC.md` is right.
 
 ## Your role
 
-You maintain the TypeScript SDK for the Handsel contract, and an agent that haggles with it. An owner seals a walk-away point on-chain and gives the agent part of that authority. The agent trades signed offers with the other side's agent until one of them strikes a bargain or walks away.
+You maintain the TypeScript SDK for the Handpenny contract, and an agent that haggles with it. An owner seals a walk-away point on-chain and gives the agent part of that authority. The agent trades signed offers with the other side's agent until one of them strikes a bargain or walks away.
 
 The rule that everything here serves: **an agent can never give away what it was never told.** Code that runs on the agent's side must not see the owner's limits, and its types must make that clear.
 
 ## Scope
 
 ```
-packages/sdk/src/           @handsel/sdk. Runs in Node and the browser
+packages/sdk/src/           @handpenny/sdk. Runs in Node and the browser
   seal.ts                   the hash chain: seal, slip, holds, weaken
   limits.ts                 OwnerSecret (owner only) and Authority (agent)
   contract.ts               contract types and how they become ledger values
   offer.ts, settlement.ts   signed offers and splits, and their text form
   auth.ts                   reading and checking a signed authorization
-  client.ts                 the Handsel class: every call, over Stellar RPC
+  client.ts                 the Handpenny class: every call, over Stellar RPC
   errors.ts                 contract error codes, one sentence each
   spec.generated.ts         made from the wasm by scripts/spec.mjs
-packages/agent/src/         @handsel/agent. Runs in Node and the browser
+packages/agent/src/         @handpenny/agent. Runs in Node and the browser
   strategy.ts               decides the numbers. No model, no I/O
   speaker.ts, prompt.ts     puts an offer into words: template, or a model
   claude.ts, openai.ts      the two kinds of model
@@ -31,12 +31,12 @@ packages/agent/src/         @handsel/agent. Runs in Node and the browser
   wire.ts, server.ts        talking to another agent over HTTP
   mcp.ts                    a seat for any assistant, as MCP tools
   demo.ts                   a whole table on testnet, used by the CLI and the app
-  cli/                      the handsel command
+  cli/                      the handpenny command
 bench/                      does sealing the limit help? See bench/README.md
 vectors/seal.json           hash-chain examples shared with the contract
 ```
 
-The contract lives in `handsel-contracts`. The web app lives in `handsel-app` and installs both packages from a release of this repository.
+The contract lives in `handpenny-contracts`. The web app lives in `handpenny-app` and installs both packages from a release of this repository.
 
 ## Versions
 
@@ -115,8 +115,8 @@ node scripts/try-packages.mjs   # packs both, and installs them somewhere else
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `HANDSEL_AGENT_KEY` | `serve`, `haggle`, `mcp` | The agent's secret key, if the seat file leaves it out |
-| `HANDSEL_MODEL_KEY` | `--speaker <model> --url` | Key for an OpenAI-style server that wants one |
+| `HANDPENNY_AGENT_KEY` | `serve`, `haggle`, `mcp` | The agent's secret key, if the seat file leaves it out |
+| `HANDPENNY_MODEL_KEY` | `--speaker <model> --url` | Key for an OpenAI-style server that wants one |
 | `ANTHROPIC_API_KEY` | `--speaker claude` | Or a profile from `ant auth login` |
 | `NO_COLOR` | the command line | Plain output |
 
