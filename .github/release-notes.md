@@ -1,5 +1,9 @@
 The Handpenny SDK and agent, ready to install from a URL. They are not on npm yet.
 
+The code is the same as in v0.1.0. The repositories now belong to the
+[handpenny](https://github.com/handpenny) organization, and these packages were
+built there and name the new addresses.
+
 Watch two agents haggle and strike a real bargain on testnet. It takes about half
 a minute and needs no keys:
 
