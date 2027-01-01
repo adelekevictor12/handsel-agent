@@ -94,7 +94,11 @@ const spec = new Spec(SPEC_ENTRIES);
 
 const udt = (name: string) => xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name }));
 
-/** The shapes `Spec` reads and writes. Field names match the Rust types. */
+/**
+ * The shapes `Spec` reads and writes. Field names match the Rust types. It reads
+ * an empty `Option` as null, and the rest of this SDK uses undefined.
+ */
+type Maybe<T> = T | null | undefined;
 interface RawUnion {
   tag: string;
   values?: readonly unknown[] | undefined;
@@ -104,7 +108,7 @@ interface RawTable {
   token: string;
   step: bigint;
   inspect_secs: bigint;
-  arbiter?: string | undefined;
+  arbiter?: Maybe<string>;
 }
 interface RawMandate {
   owner: string;
@@ -112,7 +116,7 @@ interface RawMandate {
   side: RawUnion;
   table: RawTable;
   seals: Seals;
-  only_with?: string | undefined;
+  only_with?: Maybe<string>;
   expires_at: bigint;
   state: RawUnion;
 }
@@ -121,15 +125,15 @@ interface RawBargain {
   buyer: string;
   seller: string;
   token: string;
-  arbiter?: string | undefined;
+  arbiter?: Maybe<string>;
   price: bigint;
   deposit: bigint;
   held: bigint;
   struck_at: bigint;
   due_at: bigint;
   inspect_secs: bigint;
-  evidence?: Uint8Array | undefined;
-  objection?: Uint8Array | undefined;
+  evidence?: Maybe<Uint8Array>;
+  objection?: Maybe<Uint8Array>;
   state: RawUnion;
 }
 
@@ -156,10 +160,10 @@ const readTable = (t: RawTable): Table => ({
   token: t.token,
   step: t.step,
   inspectSecs: Number(t.inspect_secs),
-  arbiter: t.arbiter,
+  arbiter: t.arbiter ?? undefined,
 });
 
-const readBytes = (bytes: Uint8Array | undefined) => (bytes ? new Uint8Array(bytes) : undefined);
+const readBytes = (bytes: Maybe<Uint8Array>) => (bytes ? new Uint8Array(bytes) : undefined);
 
 function readMandateState({ tag, values }: RawUnion): MandateState {
   switch (tag) {
@@ -239,7 +243,7 @@ export const decode = {
         deposit: new Uint8Array(raw.seals.deposit),
         days: new Uint8Array(raw.seals.days),
       },
-      onlyWith: raw.only_with,
+      onlyWith: raw.only_with ?? undefined,
       expiresAt: Number(raw.expires_at),
       state: readMandateState(raw.state),
     };
@@ -252,7 +256,7 @@ export const decode = {
       buyer: raw.buyer,
       seller: raw.seller,
       token: raw.token,
-      arbiter: raw.arbiter,
+      arbiter: raw.arbiter ?? undefined,
       price: raw.price,
       deposit: raw.deposit,
       held: raw.held,
