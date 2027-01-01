@@ -10,4 +10,5 @@ export * from "./seat.ts";
 export * from "./speaker.ts";
 export * from "./strategy.ts";
 export * from "./thief.ts";
+export * from "./verify.ts";
 export { greet, haggleAt, sendAuthority } from "./wire.ts";
