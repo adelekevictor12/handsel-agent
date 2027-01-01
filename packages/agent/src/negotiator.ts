@@ -269,6 +269,11 @@ export class Negotiator {
     this.#over = true;
   }
 
+  /** The owner sent more room without being asked. */
+  raise(more: Authority): void {
+    this.#authority = this.#authority.raise(more);
+  }
+
   #step(turn: Turn, note: Partial<Inside>, numbers?: Numbers): Step {
     this.#said.push({ by: "us", text: turn.text });
     const inside: Inside = {
