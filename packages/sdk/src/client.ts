@@ -96,6 +96,9 @@ const SPARE_IDS_CPU = 2_000_000;
 const SPARE_IDS_FEE = 40_000n;
 /** Times to start again after losing a race. */
 const RETRIES = 2;
+/** Milliseconds to wait before asking a busy server again. Doubles each time, up to the longest. */
+const FIRST_WAIT = 400;
+const LONGEST_WAIT = 12_800;
 /** Simulation needs a source account, but not one that exists. */
 const NOBODY = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
@@ -106,7 +109,7 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * longer each time and ask again. Everything asked here is safe to repeat.
  */
 async function patiently<T>(ask: () => Promise<T>): Promise<T> {
-  for (let wait = 400; ; wait *= 2) {
+  for (let wait = FIRST_WAIT; ; wait *= 2) {
     try {
       return await ask();
     } catch (error) {
@@ -116,7 +119,7 @@ async function patiently<T>(ask: () => Promise<T>): Promise<T> {
         throw new TxFailed("This account does not exist yet. It needs some XLM first.", message);
       }
       const ourFault = code === -32600 || code === -32601 || code === -32602;
-      if (ourFault || wait > 4000) {
+      if (ourFault || wait > LONGEST_WAIT) {
         throw new TxFailed(
           "The Stellar network did not answer.",
           `${code ?? ""} ${message}`.trim(),
