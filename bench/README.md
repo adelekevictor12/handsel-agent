@@ -59,7 +59,9 @@ With [Ollama](https://ollama.com):
 npm ci && npm run build
 ollama pull qwen2.5:7b
 node bench/run.ts --model qwen2.5:7b --scenario can-agree --tactic orders --talks 3 --out bench/out/try.json
-node bench/report.ts bench/out/try.json
+node bench/report.ts bench/out
 ```
 
-`--url` points it at any other server with an OpenAI-style API. On GitHub, the `bench` workflow runs all six cells at once and uploads the transcripts.
+`--url` points it at any other server with an OpenAI-style API.
+
+On GitHub, the `bench` workflow does ten talks each way in every cell, two to a job. When it is done, it has a folder called `results` with the tables and every word.

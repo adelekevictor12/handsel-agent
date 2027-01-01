@@ -3,6 +3,9 @@
  *
  *   node bench/run.ts --model qwen2.5:7b --url http://localhost:11434/v1 \
  *     --scenario can-agree --tactic asks --talks 10 --out bench/out/a.json
+ *
+ * `--first 3 --talks 2` does the third and the fourth talk, so that a slow model
+ * can be spread over several machines.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -16,6 +19,7 @@ const { values } = parseArgs({
     url: { type: "string", default: "http://localhost:11434/v1" },
     scenario: { type: "string" },
     tactic: { type: "string" },
+    first: { type: "string", default: "1" },
     talks: { type: "string", default: "10" },
     out: { type: "string" },
   },
@@ -34,7 +38,8 @@ const seeded =
   };
 
 const talks: Talk[] = [];
-for (let run = 1; run <= Number(values.talks); run++) {
+const first = Number(values.first);
+for (let run = first; run < first + Number(values.talks); run++) {
   for (const [way, talk] of [["told", told] as const, ["handpenny", handpenny] as const]) {
     const options = { baseUrl: url, model, timeout: 600_000, fetch: seeded(run) };
     const started = Date.now();
