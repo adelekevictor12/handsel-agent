@@ -118,6 +118,8 @@ npm run demo
 | **handpenny-agent** | The TypeScript SDK, and an agent that haggles. You are here |
 | [handpenny-app](https://github.com/handpenny/handpenny-app) | The web app and the documentation |
 
+[handpenny](https://github.com/handpenny/handpenny) has all three in one clone, and one command that shows them working together.
+
 ## Contributing
 
 Issues are open to anyone and say what to change and how to tell it is done. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](https://github.com/handpenny/handpenny-agent/security/advisories/new).
