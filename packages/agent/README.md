@@ -2,7 +2,7 @@
 
 An agent that haggles over price, deposit and delivery days for its owner. The
 owner's limits are sealed on Stellar. The agent is never told what they are, and
-the [contract](https://github.com/adelekevictor12/handpenny-contracts) refuses
+the [contract](https://github.com/handpenny/handpenny-contracts) refuses
 anything past them.
 
 ## Try it
@@ -11,7 +11,7 @@ Two agents, four testnet accounts and a real bargain, in about half a minute.
 Needs Node 22.18 or later, and no keys.
 
 ```sh
-npx --yes --package=https://github.com/adelekevictor12/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz handpenny demo
+npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz handpenny demo
 ```
 
 ```text
@@ -44,7 +44,7 @@ Bargain 36 struck.
 
 A seat file is what an owner gives an agent: its key, today's authority and how
 to bargain. It never holds the owner's limits. The
-[web app](https://adelekevictor12.github.io/handpenny-app/) writes one too.
+[web app](https://handpenny.github.io/handpenny-app/) writes one too.
 
 Keep it private. Whoever has it can strike a bargain up to today's authority. To
 keep the key somewhere else, take `agentKey` out of the file and set
@@ -90,7 +90,7 @@ choose the numbers, and it can still only sign what today's authority covers.
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/adelekevictor12/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz",
+        "--package=https://github.com/handpenny/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz",
         "handpenny", "mcp", "--seat", "/full/path/to/buyer.json"
       ]
     }

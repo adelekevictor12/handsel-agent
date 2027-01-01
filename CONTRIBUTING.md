@@ -4,7 +4,7 @@ Thank you for helping. This repository has the TypeScript SDK for the Handpenny 
 
 ## Find something to do
 
-Look at the [open issues](https://github.com/adelekevictor12/handpenny-agent/issues). Each one says what to change, how to tell that it is done, and how hard it is. Comment on the one you want, and wait to be assigned before you start. In a Stellar Wave, apply through [Drips Wave](https://www.drips.network/wave) instead.
+Look at the [open issues](https://github.com/handpenny/handpenny-agent/issues). Each one says what to change, how to tell that it is done, and how hard it is. Comment on the one you want, and wait to be assigned before you start. In a Stellar Wave, apply through [Drips Wave](https://www.drips.network/wave) instead.
 
 If you have an idea that is not listed, open an issue first. A change that lets a model decide a number, or that shows an owner's limit to an agent, will be declined. Those two rules are what the project is for.
 
@@ -13,7 +13,7 @@ If you have an idea that is not listed, open an issue first. A change that lets 
 You need [Node](https://nodejs.org) 22.18 or later.
 
 ```sh
-git clone https://github.com/adelekevictor12/handpenny-agent
+git clone https://github.com/handpenny/handpenny-agent
 cd handpenny-agent
 npm ci
 npm run demo

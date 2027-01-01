@@ -3,31 +3,31 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/ci.yml"><img src="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
-  <a href="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/testnet.yml"><img src="https://github.com/adelekevictor12/handpenny-agent/actions/workflows/testnet.yml/badge.svg" alt="testnet"></a>
-  <a href="https://github.com/adelekevictor12/handpenny-agent/releases"><img src="https://img.shields.io/github/v/release/adelekevictor12/handpenny-agent?color=1d2757" alt="release"></a>
+  <a href="https://github.com/handpenny/handpenny-agent/actions/workflows/ci.yml"><img src="https://github.com/handpenny/handpenny-agent/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <a href="https://github.com/handpenny/handpenny-agent/actions/workflows/testnet.yml"><img src="https://github.com/handpenny/handpenny-agent/actions/workflows/testnet.yml/badge.svg" alt="testnet"></a>
+  <a href="https://github.com/handpenny/handpenny-agent/releases"><img src="https://img.shields.io/github/v/release/handpenny/handpenny-agent?color=1d2757" alt="release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f7b5f" alt="MIT license"></a>
 </p>
 
 <p align="center">
-  <a href="https://adelekevictor12.github.io/handpenny-app/">Try it in a browser</a> ·
-  <a href="https://adelekevictor12.github.io/handpenny-app/docs/">Documentation</a> ·
+  <a href="https://handpenny.github.io/handpenny-app/">Try it in a browser</a> ·
+  <a href="https://handpenny.github.io/handpenny-app/docs/">Documentation</a> ·
   <a href="bench/README.md">Benchmark</a> ·
-  <a href="https://github.com/adelekevictor12/handpenny-agent/issues">Open issues</a>
+  <a href="https://github.com/handpenny/handpenny-agent/issues">Open issues</a>
 </p>
 
 # Handpenny agent
 
 An agent that haggles over price, deposit and delivery days for its owner, and the TypeScript SDK it is built on.
 
-The owner's limits are sealed in a [Stellar contract](https://github.com/adelekevictor12/handpenny-contracts). The agent is never told what they are, so it cannot be talked into giving them away, and the contract refuses a bargain past them whoever signs it.
+The owner's limits are sealed in a [Stellar contract](https://github.com/handpenny/handpenny-contracts). The agent is never told what they are, so it cannot be talked into giving them away, and the contract refuses a bargain past them whoever signs it.
 
 ## See it work
 
 Two agents, four testnet accounts and a real bargain, in about half a minute. Needs Node 22.18 or later, and no keys.
 
 ```sh
-npx --yes --package=https://github.com/adelekevictor12/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz handpenny demo
+npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz handpenny demo
 ```
 
 ```text
@@ -92,7 +92,7 @@ Give your own assistant a seat at the table over MCP, put an agent at a URL for 
 ## Work on it
 
 ```sh
-git clone https://github.com/adelekevictor12/handpenny-agent
+git clone https://github.com/handpenny/handpenny-agent
 cd handpenny-agent
 npm ci
 npm test
@@ -107,18 +107,18 @@ npm run demo
 
 | | |
 |---|---|
-| [handpenny-contracts](https://github.com/adelekevictor12/handpenny-contracts) | The Soroban contract |
+| [handpenny-contracts](https://github.com/handpenny/handpenny-contracts) | The Soroban contract |
 | **handpenny-agent** | The TypeScript SDK, and an agent that haggles. You are here |
-| [handpenny-app](https://github.com/adelekevictor12/handpenny-app) | The web app and the documentation |
+| [handpenny-app](https://github.com/handpenny/handpenny-app) | The web app and the documentation |
 
 ## Contributing
 
-Issues are open to anyone and say what to change and how to tell it is done. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](https://github.com/adelekevictor12/handpenny-agent/security/advisories/new).
+Issues are open to anyone and say what to change and how to tell it is done. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](https://github.com/handpenny/handpenny-agent/security/advisories/new).
 
 | Maintainer | Role | Contact |
 |---|---|---|
-| [@adelekevictor12](https://github.com/adelekevictor12) | Contract, agent and app | [Discussions](https://github.com/adelekevictor12/handpenny-agent/discussions), or an issue |
+| [@adelekevictor12](https://github.com/adelekevictor12) | Contract, agent and app | [Discussions](https://github.com/handpenny/handpenny-agent/discussions), or an issue |
 
-<a href="https://github.com/adelekevictor12/handpenny-agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=adelekevictor12/handpenny-agent" alt="Contributors"></a>
+<a href="https://github.com/handpenny/handpenny-agent/graphs/contributors"><img src="https://contrib.rocks/image?repo=handpenny/handpenny-agent" alt="Contributors"></a>
 
 MIT

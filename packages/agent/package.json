@@ -6,7 +6,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adelekevictor12/handpenny-agent.git",
+    "url": "git+https://github.com/handpenny/handpenny-agent.git",
     "directory": "packages/agent"
   },
   "files": [

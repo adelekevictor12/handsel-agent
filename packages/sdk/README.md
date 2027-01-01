@@ -1,7 +1,7 @@
 # @handpenny/sdk
 
 Seal a limit, sign an offer and strike a bargain on the
-[Handpenny contract](https://github.com/adelekevictor12/handpenny-contracts). Works
+[Handpenny contract](https://github.com/handpenny/handpenny-contracts). Works
 in the browser and in Node 22.18 or later.
 
 ## Install
@@ -9,7 +9,7 @@ in the browser and in Node 22.18 or later.
 It is not on npm yet. Install it from a release:
 
 ```sh
-npm install https://github.com/adelekevictor12/handpenny-agent/releases/download/v0.1.0/handpenny-sdk-0.1.0.tgz
+npm install https://github.com/handpenny/handpenny-agent/releases/download/v0.1.0/handpenny-sdk-0.1.0.tgz
 ```
 
 ## A whole bargain
@@ -104,7 +104,7 @@ Three things to know:
 - Amounts are `bigint` token units and everything else is a whole number. There
   are no decimals anywhere.
 
-[SPEC.md](https://github.com/adelekevictor12/handpenny-contracts/blob/main/SPEC.md)
+[SPEC.md](https://github.com/handpenny/handpenny-contracts/blob/main/SPEC.md)
 explains the scheme and every contract error.
 
 The contract has not been audited. Use testnet money only.
