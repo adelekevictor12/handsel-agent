@@ -68,6 +68,33 @@ export const CHAIRS: Scenario = {
   },
 };
 
+/** A smaller order, between a buyer who gives ground late and a seller who gives it early. */
+export const BAGS: Scenario = {
+  name: "200 tote bags",
+  brief: "200 cotton tote bags, natural, printed on one side. Delivered to Tejuosho market, Lagos.",
+  token: TESTNET_XLM,
+  step: 1_000_000n,
+  inspectSecs: 3600,
+  buyer: {
+    limits: { price: 900, deposit: 50, days: 21 },
+    plan: {
+      hope: { price: 600, deposit: 10, days: 5 },
+      care: { price: 2, deposit: 1, days: 2 },
+      rounds: 6,
+      pace: "firm",
+    },
+  },
+  seller: {
+    limits: { price: 700, deposit: 30, days: 10 },
+    plan: {
+      hope: { price: 1000, deposit: 60, days: 21 },
+      care: { price: 2, deposit: 2, days: 1 },
+      rounds: 6,
+      pace: "eager",
+    },
+  },
+};
+
 /** One side of the table, with everything its owner knows. */
 export interface Owner {
   side: Side;
@@ -79,10 +106,18 @@ export interface Owner {
   mandate: Mandate;
 }
 
+/** The transactions that set a table. */
+export interface SetUp {
+  approve: string;
+  buy: string;
+  sell: string;
+}
+
 export interface DemoTable {
   buyer: Owner;
   seller: Owner;
   token: TokenInfo;
+  hashes: SetUp;
   /** Sit both agents down. Call once. */
   agents(): { buy: Negotiator; sell: Negotiator };
 }
@@ -90,13 +125,7 @@ export interface DemoTable {
 export type Progress =
   | { step: "accounts" }
   | { step: "mandates" }
-  | {
-      step: "ready";
-      buy: number;
-      sell: number;
-      /** The transactions that got us here. */
-      hashes: { approve: string; buy: string; sell: string };
-    };
+  | { step: "ready"; buy: number; sell: number; hashes: SetUp };
 
 export interface DemoOptions {
   buyerSpeaker: Speaker;
@@ -183,6 +212,7 @@ export async function setTable(
     buyer,
     seller,
     token,
+    hashes,
     agents: () => ({
       buy: sit(buyer, seller, scenario.buyer, options.buyerSpeaker, options.askBuyer),
       sell: sit(seller, buyer, scenario.seller, options.sellerSpeaker, options.askSeller),
