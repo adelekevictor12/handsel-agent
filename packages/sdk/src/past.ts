@@ -3,7 +3,13 @@
  * later what was signed, what was proven and whether the contract agreed.
  */
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { Address, FeeBumpTransaction, TransactionBuilder, type xdr } from "@stellar/stellar-sdk";
+import {
+  Address,
+  FeeBumpTransaction,
+  scValToNative,
+  TransactionBuilder,
+  type xdr,
+} from "@stellar/stellar-sdk";
 import { readAuth } from "./auth.ts";
 import { decode, strikeInvocation, type Terms } from "./contract.ts";
 import type { Refused, TxFailed } from "./errors.ts";
@@ -24,6 +30,8 @@ export interface PastCall {
   from: string;
   contract: string;
   method: string;
+  /** What it was called with, as plain numbers, bigints, strings and bytes. */
+  args: unknown[];
   /** What was struck, or what somebody tried to strike. */
   strike?: PastStrike;
 }
@@ -64,6 +72,7 @@ export function readPast({ envelope, ...found }: Found, passphrase: string): Pas
     from: tx.source,
     contract,
     method: call.functionName.toString(),
+    args: call.args.map((value) => scValToNative(value) as unknown),
   };
   if (past.method !== "strike") return past;
 
