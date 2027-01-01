@@ -18,6 +18,7 @@ packages/sdk/src/           @handpenny/sdk. Runs in Node and the browser
   offer.ts, settlement.ts   signed offers and splits, and their text form
   auth.ts                   reading and checking a signed authorization
   client.ts                 the Handpenny class: every call, over Stellar RPC
+  past.ts                   taking apart a call that is already on the ledger
   errors.ts                 contract error codes, one sentence each
   spec.generated.ts         made from the wasm by scripts/spec.mjs
 packages/agent/src/         @handpenny/agent. Runs in Node and the browser
@@ -31,6 +32,8 @@ packages/agent/src/         @handpenny/agent. Runs in Node and the browser
   wire.ts, server.ts        talking to another agent over HTTP
   mcp.ts                    a seat for any assistant, as MCP tools
   demo.ts                   a whole table on testnet, used by the CLI and the app
+  thief.ts                  what somebody can do with a stolen agent
+  receipt.ts, verify.ts     what a demo did, and checking that against the ledger
   cli/                      the handpenny command
 bench/                      does sealing the limit help? See bench/README.md
 vectors/seal.json           hash-chain examples shared with the contract
@@ -100,6 +103,8 @@ npm run typecheck
 npm test
 npm run build
 npm run test:live     # real bargains on testnet, about a minute
+npm run demo          # the whole story on testnet, about a minute
+npm run verify        # checks that demo against the ledger
 node scripts/try-packages.mjs   # packs both, and installs them somewhere else
 ```
 
