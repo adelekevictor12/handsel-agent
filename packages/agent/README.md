@@ -52,6 +52,10 @@ ledger and takes a few seconds.
 | `handpenny mcp --seat <file>` | Give your own assistant the seat, over MCP |
 | `handpenny raise <url> <code>` | Send an agent more authority from its owner |
 
+All but `raise` ask the public RPC server of the Stellar Development Foundation.
+Add `--rpc <url>` to ask another one for testnet: because that one is down, or
+because you would rather check with somebody else.
+
 A seat file is what an owner gives an agent: its key, today's authority and how
 to bargain. It never holds the owner's limits. The
 [web app](https://handpenny.github.io/handpenny-app/) writes one too.

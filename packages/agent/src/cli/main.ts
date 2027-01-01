@@ -26,8 +26,8 @@ Who does the talking, for demo, serve and haggle:
 
 A demo writes its transactions to handpenny-receipt.json, or to --receipt <file>.
 A seat file without an agentKey takes the key from HANDPENNY_AGENT_KEY.
-All of them ask the Stellar RPC server of the Stellar Development Foundation, or
-another one for testnet with --rpc <url>.`;
+All but raise ask the RPC server of the Stellar Development Foundation, or another
+one for testnet with --rpc <url>.`;
 
 async function pickSpeaker(name: string, url: string | undefined): Promise<Speaker> {
   if (name === "template") return template;
