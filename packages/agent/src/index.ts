@@ -5,6 +5,7 @@ export * from "./haggle.ts";
 export * from "./negotiator.ts";
 export * from "./openai.ts";
 export * from "./owner.ts";
+export * from "./receipt.ts";
 export * from "./seat.ts";
 export * from "./speaker.ts";
 export * from "./strategy.ts";
