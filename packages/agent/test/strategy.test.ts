@@ -89,6 +89,16 @@ describe("menu", () => {
     }
   });
 
+  it("gives ground on everything, and most on what the owner cares least about", () => {
+    // They ask for all the room there is, so every number is equally far away.
+    const [first] = menu("buy", buyer, buyerEdge, 0.7, buyerEdge);
+    const given = (f: keyof Numbers) =>
+      ((first?.numbers[f] ?? 0) - buyer.hope[f]) / (buyerEdge[f] - buyer.hope[f]);
+    expect(given("price")).toBeGreaterThan(0);
+    expect(given("deposit")).toBeGreaterThan(given("price"));
+    expect(given("days")).toBeGreaterThan(given("deposit"));
+  });
+
   it("never gives more than the other side asked for", () => {
     const theirs = { price: 1300, deposit: 20, days: 12 };
     for (const aim of [0.6, 0.3, 0]) {

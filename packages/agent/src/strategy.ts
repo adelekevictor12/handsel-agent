@@ -152,7 +152,9 @@ export function menu(
     const wanted = cost(side, f, theirs ? theirs[f] : edge[f]);
     return Math.max(0, wanted - cost(side, f, numbers[f])) / range;
   };
-  const gaps = (numbers: Numbers) => FIELDS.reduce((sum, f) => sum + gap(numbers, f), 0);
+  // Squared, so that one wide gap counts for more than three narrow ones. That
+  // spreads the ground given over all three numbers instead of giving up one.
+  const gaps = (numbers: Numbers) => FIELDS.reduce((sum, f) => sum + gap(numbers, f) ** 2, 0);
   const best = (score: (numbers: Numbers) => number) =>
     found.reduce((a, b) => (score(b) < score(a) - 1e-9 ? b : a));
 
