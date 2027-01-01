@@ -203,7 +203,17 @@ export class Handpenny {
 
   /** Testnet only: create an account with 10,000 test XLM from Friendbot. */
   async fund(account: string): Promise<void> {
-    await patiently(() => this.rpc.fundAddress(account));
+    await patiently(async () => {
+      try {
+        await this.rpc.fundAddress(account);
+      } catch (error) {
+        // Friendbot is often a ledger ahead of the RPC server, and it says no to
+        // an account it has funded before. All that counts is that it is there.
+        await this.rpc.getAccount(account).catch(() => {
+          throw error;
+        });
+      }
+    });
   }
 
   // ---- owners, before the handshake ----
