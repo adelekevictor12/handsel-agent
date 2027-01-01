@@ -1,6 +1,11 @@
 /** The contract's error codes, and what each one means to a person. */
 
-/** Codes are never renumbered. See section 12 of SPEC.md in handsel-contracts. */
+/**
+ * Codes are never renumbered. See section 12 of SPEC.md in handsel-contracts.
+ *
+ * 20 to 25 mean that a slip does not fit its seal. The number may still be one
+ * that the owner would have agreed to. The contract cannot tell.
+ */
 const ERRORS = {
   1: ["NoSuchMandate", "There is no mandate with that number."],
   2: ["NoSuchBargain", "There is no bargain with that number."],
@@ -15,12 +20,12 @@ const ERRORS = {
   11: ["NotInvited", "One owner only wants to deal with someone else."],
   12: ["OutOfRange", "The price, deposit or delivery days are out of range."],
   13: ["NotFunded", "The buyer does not have the money, or has not approved it."],
-  20: ["BuyerPrice", "The price is above what the buyer sealed."],
-  21: ["BuyerDeposit", "The deposit is above what the buyer sealed."],
-  22: ["BuyerDays", "The delivery time is longer than the buyer sealed."],
-  23: ["SellerPrice", "The price is below what the seller sealed."],
-  24: ["SellerDeposit", "The deposit is below what the seller sealed."],
-  25: ["SellerDays", "The delivery time is shorter than the seller sealed."],
+  20: ["BuyerPrice", "Nothing proves that the buyer would pay this price."],
+  21: ["BuyerDeposit", "Nothing proves that the buyer would pay this much up front."],
+  22: ["BuyerDays", "Nothing proves that the buyer would wait this long."],
+  23: ["SellerPrice", "Nothing proves that the seller would take this price."],
+  24: ["SellerDeposit", "Nothing proves that the seller would take this little up front."],
+  25: ["SellerDays", "Nothing proves that the seller would deliver this soon."],
   30: ["BargainClosed", "This bargain is already closed."],
   31: ["NotDelivered", "Nothing has been delivered yet."],
   32: ["WindowOpen", "The buyer still has time to object."],
