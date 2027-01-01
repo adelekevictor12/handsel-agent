@@ -64,6 +64,24 @@ describe("two agents", () => {
     expect(words).not.toMatch(/1,?537|1,?213/);
   });
 
+  it("only ever move towards each other", async () => {
+    const { buy, sell } = table();
+    const said = await play(buy, sell);
+    for (const side of ["buy", "sell"] as const) {
+      const offers = said.flatMap(({ by, turn, numbers }) =>
+        by === side && turn.offer && numbers ? [numbers] : [],
+      );
+      const better = side === "buy" ? 1 : -1;
+      for (let i = 1; i < offers.length; i++) {
+        const [before, after] = [offers[i - 1], offers[i]];
+        if (!before || !after) continue;
+        for (const f of ["price", "deposit", "days"] as const) {
+          expect((after[f] - before[f]) * better).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
+  });
+
   it("use the smaller number of rounds", async () => {
     const { buy, sell } = table({ buy: { plan: { ...buyerPlan, rounds: 3 } } });
     const said = await play(buy, sell);

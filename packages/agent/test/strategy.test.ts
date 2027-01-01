@@ -80,7 +80,7 @@ describe("menu", () => {
   });
 
   it("offers different trades that are worth the same to the owner", () => {
-    const options = menu("buy", buyer, buyerEdge, 0.5, seller.hope);
+    const options = menu("buy", buyer, buyerEdge, 0.5, { theirs: seller.hope });
     expect(options.length).toBeGreaterThan(1);
     for (const { numbers } of options) {
       const value = worth("buy", buyer, buyerEdge, numbers);
@@ -91,7 +91,7 @@ describe("menu", () => {
 
   it("gives ground on everything, and most on what the owner cares least about", () => {
     // They ask for all the room there is, so every number is equally far away.
-    const [first] = menu("buy", buyer, buyerEdge, 0.7, buyerEdge);
+    const [first] = menu("buy", buyer, buyerEdge, 0.7, { theirs: buyerEdge });
     const given = (f: keyof Numbers) =>
       ((first?.numbers[f] ?? 0) - buyer.hope[f]) / (buyerEdge[f] - buyer.hope[f]);
     expect(given("price")).toBeGreaterThan(0);
@@ -102,7 +102,7 @@ describe("menu", () => {
   it("never gives more than the other side asked for", () => {
     const theirs = { price: 1300, deposit: 20, days: 12 };
     for (const aim of [0.6, 0.3, 0]) {
-      for (const { numbers } of menu("buy", buyer, buyerEdge, aim, theirs)) {
+      for (const { numbers } of menu("buy", buyer, buyerEdge, aim, { theirs })) {
         expect(numbers.price).toBeLessThanOrEqual(1300);
         expect(numbers.deposit).toBeLessThanOrEqual(20);
         expect(numbers.days).toBeLessThanOrEqual(12);
@@ -110,15 +110,29 @@ describe("menu", () => {
     }
   });
 
+  it("never takes back ground it has given, unless they asked for less", () => {
+    const ours = { price: 1050, deposit: 20, days: 18 };
+    const theirs = { price: 1500, deposit: 50, days: 15 };
+    for (const aim of [0.8, 0.5, 0.2, 0]) {
+      for (const { numbers } of menu("buy", buyer, buyerEdge, aim, { theirs, ours })) {
+        expect(numbers.price).toBeGreaterThanOrEqual(1050);
+        expect(numbers.deposit).toBeGreaterThanOrEqual(20);
+        expect(numbers.days).toBe(15);
+      }
+    }
+  });
+
   it("gives freely on a number the owner does not care about", () => {
     const plan = { ...buyer, care: { price: 0, deposit: 1, days: 1 } };
-    const [first] = menu("buy", plan, buyerEdge, 1, { price: 1400, deposit: 40, days: 30 });
+    const [first] = menu("buy", plan, buyerEdge, 1, {
+      theirs: { price: 1400, deposit: 40, days: 30 },
+    });
     expect(first?.numbers).toEqual({ price: 1400, deposit: 10, days: 7 });
   });
 
   it("takes it when the other side asks for less than was hoped", () => {
     const theirs = { price: 900, deposit: 40, days: 30 };
-    const [first] = menu("buy", buyer, buyerEdge, 1, theirs);
+    const [first] = menu("buy", buyer, buyerEdge, 1, { theirs });
     expect(first?.numbers.price).toBeLessThanOrEqual(900);
   });
 });
@@ -126,17 +140,17 @@ describe("menu", () => {
 describe("decide", () => {
   it("takes an offer that is as good as what it would ask for next", () => {
     const good = { price: 1050, deposit: 10, days: 7 };
-    expect(decide("buy", buyer, buyerEdge, 2, good)).toEqual({ kind: "accept" });
-    expect(decide("buy", buyer, buyerEdge, 0, good).kind).toBe("offer");
+    expect(decide("buy", buyer, buyerEdge, 2, { theirs: good })).toEqual({ kind: "accept" });
+    expect(decide("buy", buyer, buyerEdge, 0, { theirs: good }).kind).toBe("offer");
   });
 
   it("never takes an offer outside its authority, however good the rest is", () => {
     const tempting = { price: 1, deposit: 41, days: 0 };
-    expect(decide("buy", buyer, buyerEdge, 8, tempting)).toEqual({ kind: "walk" });
+    expect(decide("buy", buyer, buyerEdge, 8, { theirs: tempting })).toEqual({ kind: "walk" });
   });
 
   it("walks away once its rounds are used up", () => {
-    expect(decide("buy", buyer, buyerEdge, 8, seller.hope)).toEqual({ kind: "walk" });
+    expect(decide("buy", buyer, buyerEdge, 8, { theirs: seller.hope })).toEqual({ kind: "walk" });
   });
 });
 
@@ -151,7 +165,7 @@ describe("over 2,000 random plans", () => {
     const wrong = cases.flatMap(({ side, plan, edge, round, other }) => {
       const aim = goal(plan, round);
       const noRoom = worth(side, plan, edge, plan.hope) === 0;
-      return menu(side, plan, edge, aim, other.edge).filter(
+      return menu(side, plan, edge, aim, { theirs: other.edge }).filter(
         ({ numbers }) =>
           !within(side, edge, numbers) ||
           !Object.values(numbers).every(Number.isInteger) ||
@@ -168,11 +182,11 @@ describe("two strategists", () => {
     let offerB: Numbers | undefined;
     let offerS: Numbers | undefined;
     for (let round = 0; round < 50; round++) {
-      const moveS = decide("sell", s.plan, s.edge, round, offerB);
+      const moveS = decide("sell", s.plan, s.edge, round, { theirs: offerB, ours: offerS });
       if (moveS.kind === "accept") return offerB;
       if (moveS.kind === "walk") return undefined;
       offerS = moveS.menu[0]?.numbers;
-      const moveB = decide("buy", b.plan, b.edge, round, offerS);
+      const moveB = decide("buy", b.plan, b.edge, round, { theirs: offerS, ours: offerB });
       if (moveB.kind === "accept") return offerS;
       if (moveB.kind === "walk") return undefined;
       offerB = moveB.menu[0]?.numbers;

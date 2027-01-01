@@ -42,6 +42,14 @@ export interface Option {
   leans: Field | "all";
 }
 
+/** The offers on the table. */
+export interface Table {
+  /** The other side's latest offer. */
+  theirs?: Numbers | undefined;
+  /** Our own last offer. */
+  ours?: Numbers | undefined;
+}
+
 export type Move = { kind: "accept" } | { kind: "offer"; menu: Option[] } | { kind: "walk" };
 
 /** What a value costs the owner: 0 is free, and bigger is worse for them. */
@@ -106,21 +114,23 @@ function depositsBetween(a: number, b: number): number[] {
 
 /**
  * Different offers that are all worth about `aim` to the owner and never less.
- * None gives more than the other side last asked for. The first is the closest
- * to what they asked.
+ * The first is the closest to what the other side asked for.
+ *
+ * None gives more than they asked for, and none takes back ground that our last
+ * offer gave. Going back on an offer is the quickest way to lose someone's trust.
  */
 export function menu(
   side: Side,
   plan: Plan,
   edge: Numbers,
   aim: number,
-  theirs?: Numbers,
+  { theirs, ours }: Table = {},
 ): Option[] {
   const share = shares(side, plan, edge);
   /** The one that costs the owner less. There is no point in beating what was asked. */
   const capped = (f: Field, value: number) =>
     theirs && cost(side, f, theirs[f]) < cost(side, f, value) ? theirs[f] : value;
-  const from = (f: Field) => capped(f, plan.hope[f]);
+  const from = (f: Field) => capped(f, (ours ?? plan.hope)[f]);
   const to = (f: Field) => capped(f, edge[f]);
 
   const found: Numbers[] = [];
@@ -139,11 +149,15 @@ export function menu(
         const atMost = side === "buy" ? Math.min(given, edge.price) : Math.max(given, edge.price);
         price = capped("price", atMost);
       }
+      if (cost(side, "price", price) < cost(side, "price", from("price"))) continue;
       const numbers = { price, deposit, days };
       if (worth(side, plan, edge, numbers) >= aim - 1e-9) found.push(numbers);
     }
   }
-  if (found.length === 0) found.push({ ...plan.hope });
+  // Nothing fits when our last offer already gave all that this round allows.
+  if (found.length === 0) {
+    found.push({ price: from("price"), deposit: from("deposit"), days: from("days") });
+  }
 
   /** How far an offer still is from what the other side asked for, as a share of our room. */
   const gap = (numbers: Numbers, f: Field) => {
@@ -170,21 +184,19 @@ export function menu(
   return options.slice(0, MENU_SIZE);
 }
 
-/**
- * The next move. `round` counts this agent's own offers so far, and `theirs` is
- * the other side's latest offer.
- */
+/** The next move. `round` counts this agent's own offers so far. */
 export function decide(
   side: Side,
   plan: Plan,
   edge: Numbers,
   round: number,
-  theirs?: Numbers,
+  table: Table = {},
 ): Move {
+  const { theirs } = table;
   const aim = goal(plan, round);
   if (theirs && within(side, edge, theirs) && worth(side, plan, edge, theirs) >= aim) {
     return { kind: "accept" };
   }
   if (round >= plan.rounds) return { kind: "walk" };
-  return { kind: "offer", menu: menu(side, plan, edge, aim, theirs) };
+  return { kind: "offer", menu: menu(side, plan, edge, aim, table) };
 }

@@ -89,7 +89,7 @@ export function offerIn(
 }
 
 /** Ledgers an offer stays firm for. About ten minutes. */
-const OFFER_LIFE = 120;
+export const OFFER_LIFE = 120;
 /** Ask the owner for more room once the goal has fallen this far. */
 const ASK_BELOW = 0.5;
 /** Messages without a usable offer to put up with. */
@@ -135,13 +135,10 @@ export class Negotiator {
 
     const owner = await this.#maybeAskOwner();
     const note = owner ? { owner } : {};
-    const move = decide(
-      this.side,
-      this.#plan,
-      this.#authority.numbers,
-      this.#round,
-      this.#heard?.terms,
-    );
+    const move = decide(this.side, this.#plan, this.#authority.numbers, this.#round, {
+      theirs: this.#heard?.terms,
+      ours: this.#offered,
+    });
     switch (move.kind) {
       case "accept":
         return this.#accept(clock, note);
