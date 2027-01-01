@@ -10,7 +10,6 @@ import { readPast } from "../src/past.ts";
 import recorded from "./past.json" with { type: "json" };
 
 const { struck, stolen, mandates } = recorded;
-const { passphrase } = TESTNET;
 const sealsOf = ({ seals }: typeof mandates.buy): Seals => ({
   price: hexToBytes(seals.price),
   deposit: hexToBytes(seals.deposit),
@@ -69,16 +68,30 @@ describe("taking a transaction apart", () => {
 
   it("works out the hash from what was signed", () => {
     const envelope = struck.envelope_xdr;
-    expect(readPast({ ...found, envelope }, passphrase).hash).toBe(struck.hash);
-    expect(readPast({ ...found, envelope: stolen.envelope_xdr }, passphrase).hash).toBe(
-      stolen.hash,
-    );
+    expect(readPast({ ...found, envelope }, TESTNET).hash).toBe(struck.hash);
+    expect(readPast({ ...found, envelope: stolen.envelope_xdr }, TESTNET).hash).toBe(stolen.hash);
+  });
+
+  it("leaves out a signature that is not good", () => {
+    const elsewhere = { ...TESTNET, passphrase: "Another Network" };
+    const { strike, from } = readPast({ ...found, envelope: stolen.envelope_xdr }, elsewhere);
+    expect(strike?.signedBy).toEqual([from]);
+  });
+
+  it("does not look inside the strike of another contract", () => {
+    const other = {
+      ...TESTNET,
+      contract: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    };
+    const past = readPast({ ...found, envelope: struck.envelope_xdr }, other);
+    expect(past).toMatchObject({ contract: TESTNET.contract, method: "strike" });
+    expect(past.strike).toBeUndefined();
   });
 
   it("refuses one that does not call a contract", () => {
     const payment = new TransactionBuilder(new Account(mandates.buy.agent, "1"), {
       fee: "100",
-      networkPassphrase: passphrase,
+      networkPassphrase: TESTNET.passphrase,
     })
       .addOperation(
         Operation.payment({
@@ -89,7 +102,7 @@ describe("taking a transaction apart", () => {
       )
       .setTimeout(60)
       .build();
-    expect(() => readPast({ ...found, envelope: payment.toXDR() }, passphrase)).toThrow(
+    expect(() => readPast({ ...found, envelope: payment.toXDR() }, TESTNET)).toThrow(
       "does not call a contract",
     );
   });

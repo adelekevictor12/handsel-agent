@@ -54,8 +54,11 @@ export interface Found {
 }
 
 /** Take a transaction apart. Throws if it is not a call to a contract. */
-export function readPast({ envelope, ...found }: Found, passphrase: string): PastCall {
-  const sent = TransactionBuilder.fromXDR(envelope, passphrase);
+export function readPast(
+  { envelope, ...found }: Found,
+  where: { contract: string; passphrase: string },
+): PastCall {
+  const sent = TransactionBuilder.fromXDR(envelope, where.passphrase);
   const tx = sent instanceof FeeBumpTransaction ? sent.innerTransaction : sent;
   const [operation] = tx.operations;
   const call =
@@ -74,14 +77,18 @@ export function readPast({ envelope, ...found }: Found, passphrase: string): Pas
     method: call.functionName.toString(),
     args: call.args.map((value) => scValToNative(value) as unknown),
   };
-  if (past.method !== "strike") return past;
+  if (contract !== where.contract || past.method !== "strike") return past;
 
   const { terms, buySlips, sellSlips } = decode.strike(call.args);
   const signed = strikeInvocation(contract, terms);
-  const signedBy = (operation.auth ?? []).map((entry) =>
-    entry.credentials.type === "sorobanCredentialsSourceAccount"
-      ? tx.source
-      : readAuth(entry, signed, passphrase).by,
-  );
+  const signedBy = (operation.auth ?? []).flatMap((entry) => {
+    // Whoever sends a transaction signs all of it, and the ledger has checked that.
+    if (entry.credentials.type === "sorobanCredentialsSourceAccount") return tx.source;
+    try {
+      return readAuth(entry, signed, where.passphrase).by;
+    } catch {
+      return [];
+    }
+  });
   return { ...past, strike: { terms, slips: { buy: buySlips, sell: sellSlips }, signedBy } };
 }

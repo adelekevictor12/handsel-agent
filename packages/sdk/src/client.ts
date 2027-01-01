@@ -217,7 +217,7 @@ export class Handpenny {
   /** A call that is on the ledger, however old. Undefined if there is no such transaction. */
   async past(hash: string): Promise<PastCall | undefined> {
     const found = (await this.#recent(hash)) ?? (await this.#older(hash));
-    return found && readPast(found, this.network.passphrase);
+    return found && readPast(found, this.network);
   }
 
   /** Testnet only: create an account with 10,000 test XLM from Friendbot. */
