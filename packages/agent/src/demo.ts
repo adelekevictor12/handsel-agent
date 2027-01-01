@@ -88,7 +88,15 @@ export interface DemoTable {
 }
 
 export type Progress =
-  { step: "accounts" } | { step: "mandates" } | { step: "ready"; buy: number; sell: number };
+  | { step: "accounts" }
+  | { step: "mandates" }
+  | {
+      step: "ready";
+      buy: number;
+      sell: number;
+      /** The transactions that got us here. */
+      hashes: { approve: string; buy: string; sell: string };
+    };
 
 export interface DemoOptions {
   buyerSpeaker: Speaker;
@@ -144,14 +152,15 @@ export async function setTable(
   };
   // Approve a round number well above the limit, so the allowance gives no hint of it.
   const allowance = scenario.step * 10_000n;
-  const [, bought, sold] = await Promise.all([
+  const [approved, bought, sold] = await Promise.all([
     handsel.approve(people.buy.owner, scenario.token, allowance, { ...clock, expiresAt }),
     open("buy"),
     open("sell"),
   ]);
   const [buy, sell] = await handsel.mandates([bought.id, sold.id]);
   if (!buy || !sell) throw new Error("the mandates did not appear on-chain");
-  onProgress?.({ step: "ready", buy: buy.id, sell: sell.id });
+  const hashes = { approve: approved.hash, buy: bought.hash, sell: sold.hash };
+  onProgress?.({ step: "ready", buy: buy.id, sell: sell.id, hashes });
 
   const buyer: Owner = { side: "buy", mandate: buy, ...people.buy };
   const seller: Owner = { side: "sell", mandate: sell, ...people.sell };
