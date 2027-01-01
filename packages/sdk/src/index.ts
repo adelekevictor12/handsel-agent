@@ -1,3 +1,5 @@
+export { BadSignature } from "./auth.ts";
+export * from "./client.ts";
 export {
   type Bargain,
   type BargainState,
@@ -15,4 +17,5 @@ export * from "./money.ts";
 export * from "./network.ts";
 export * from "./offer.ts";
 export * from "./seal.ts";
+export * from "./settlement.ts";
 export * from "./text.ts";
