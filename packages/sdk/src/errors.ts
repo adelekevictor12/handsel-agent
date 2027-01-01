@@ -1,6 +1,6 @@
 /** The contract's error codes, and what each one means to a person. */
 
-/** Codes are never renumbered. See section 11 of SPEC.md in handsel-contracts. */
+/** Codes are never renumbered. See section 12 of SPEC.md in handsel-contracts. */
 const ERRORS = {
   1: ["NoSuchMandate", "There is no mandate with that number."],
   2: ["NoSuchBargain", "There is no bargain with that number."],
