@@ -10,9 +10,10 @@ const situation: Situation = {
   brief: "40 stacking chairs",
   move: "counter",
   options: [
-    { price: "1,250 XLM", deposit: "20%", delivery: "14 days", leans: "all" },
-    { price: "1,180 XLM", deposit: "35%", delivery: "14 days", leans: "deposit" },
+    { price: "1,250 XLM", deposit: "20%", delivery: "14 days" },
+    { price: "1,180 XLM", deposit: "35%", delivery: "14 days" },
   ],
+  ours: { price: "1,100 XLM", deposit: "20%", delivery: "10 days" },
   theirs: { price: "1,500 XLM", deposit: "50%", delivery: "21 days" },
   said: [
     { by: "us", text: "Hello." },
@@ -57,6 +58,7 @@ describe("the prompt", () => {
 
   it("lists the options by number and never mentions a limit", () => {
     expect(turnPrompt(situation)).toContain("1. 1,180 XLM, 35% up front, delivery within 14 days");
+    expect(turnPrompt(situation)).toContain("Your last offer: 1,100 XLM");
     expect(turnPrompt(situation)).not.toMatch(/authority|limit of|at most|at least/i);
     expect(systemPrompt("sell")).toContain("You speak for a seller");
   });

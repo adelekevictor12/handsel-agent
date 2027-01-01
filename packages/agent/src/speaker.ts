@@ -3,8 +3,7 @@
  * says it in words. It can be a language model, because nothing it is told is
  * secret and nothing it picks can cost the owner more.
  */
-import { type Field, formatAmount, type Numbers, type Side, type TokenInfo } from "@handsel/sdk";
-import type { Option } from "./strategy.ts";
+import { formatAmount, type Numbers, type Side, type TokenInfo } from "@handsel/sdk";
 
 /** An offer the way a person would say it. */
 export interface Spoken {
@@ -23,7 +22,9 @@ export interface Situation {
    * For "open" and "counter", offers to choose from. They are all worth the same
    * to the owner. For "accept" it is the offer being taken. Empty for "walk".
    */
-  options: (Spoken & { leans: Option["leans"] })[];
+  options: Spoken[];
+  /** Our own last offer. */
+  ours?: Spoken | undefined;
   /** The other side's latest offer. */
   theirs?: Spoken | undefined;
   /** The conversation so far, oldest first. */
@@ -55,20 +56,42 @@ export function inWords(numbers: Numbers, step: bigint, token: TokenInfo): Spoke
 const whole = (o: Spoken) =>
   `${o.price}, with ${o.deposit} up front and delivery within ${o.delivery}`;
 
-const LEANS: Record<Side, Record<Field | "all", string>> = {
+/** The three things an offer is made of. */
+const PARTS = ["price", "deposit", "delivery"] as const;
+type Part = (typeof PARTS)[number];
+type Phrase = Record<Part, (value: string) => string>;
+
+/** Ways to say that a number moved. */
+const MOVES: Record<Side, Phrase> = {
   buy: {
-    price: "I can move on the price.",
-    deposit: "If cash up front helps you, I can pay more of it now.",
-    days: "I can give you longer to deliver.",
-    all: "Let me come closer.",
+    price: (v) => `go up to ${v}`,
+    deposit: (v) => `pay ${v} up front`,
+    delivery: (v) => `wait ${v}`,
   },
   sell: {
-    price: "I can come down on the price.",
-    deposit: "I can take less of it up front.",
-    days: "I can get it to you sooner.",
-    all: "Let me come closer.",
+    price: (v) => `come down to ${v}`,
+    deposit: (v) => `take ${v} up front`,
+    delivery: (v) => `deliver within ${v}`,
   },
 };
+
+const NAMES: Phrase = {
+  price: (v) => v,
+  deposit: (v) => `${v} up front`,
+  delivery: (v) => v,
+};
+
+const STAYS: Phrase = {
+  price: (v) => `The price stays at ${v}.`,
+  deposit: (v) => `The deposit stays at ${v}.`,
+  delivery: (v) => `Delivery stays at ${v}.`,
+};
+
+/** "a", "a and b", "a, b and c" */
+function list(items: string[]): string {
+  const last = items.at(-1) ?? "";
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${last}` : last;
+}
 
 /**
  * Says the first option in plain sentences. Needs no model and no key, and is
@@ -82,16 +105,28 @@ export const template: Speaker = {
 };
 
 /** The template's words for one option. */
-export function say({ side, move, options, theirs }: Situation, choice: number): string {
+export function say(situation: Situation, choice: number): string {
+  const { side, move, options, ours, theirs } = situation;
   const option = options[choice];
   if (move === "walk" || !option) {
     return "I have gone as far as I am allowed to go. Thank you for your time.";
   }
-  if (move === "accept") return `Agreed: ${whole(option)}. I am signing it now.`;
-  if (move === "open") {
+  if (move === "accept") return `Agreed: ${whole(option)}. It is signed.`;
+  if (move === "open" || !ours) {
     const offer = side === "buy" ? "I can pay" : "I can supply this for";
     return `Hello. ${offer} ${whole(option)}.`;
   }
-  const answer = theirs ? `${theirs.price} does not work for me. ` : "";
-  return `${answer}${LEANS[side][option.leans]} How about ${whole(option)}?`;
+
+  const met = PARTS.filter((part) => option[part] === theirs?.[part]);
+  const rest = PARTS.filter((part) => !met.includes(part));
+  const moved = rest.filter((part) => option[part] !== ours[part]);
+  if (moved.length === 0) return `My offer stands: ${whole(option)}.`;
+
+  const words = (parts: readonly Part[], phrase: Phrase) => parts.map((p) => phrase[p](option[p]));
+  const sentences = [`I can ${list(words(moved, MOVES[side]))}.`];
+  if (met.length > 0) {
+    sentences.push(`${list(words(met, NAMES))} ${met.length > 1 ? "are" : "is"} fine with me.`);
+  }
+  const same = rest.filter((part) => !moved.includes(part));
+  return [...sentences, ...words(same, STAYS)].join(" ");
 }

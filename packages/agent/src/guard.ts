@@ -31,7 +31,7 @@ export function numbersIn(text: string): string[] {
 
 /** Keep the speaker's line if it is fit to send, or swap in the template's. */
 export function check(line: Line, situation: Situation): Checked {
-  const { options, theirs, brief } = situation;
+  const { options, ours, theirs, brief } = situation;
   const valid = Number.isInteger(line.choice) && options[line.choice] !== undefined;
   const choice = valid || options.length === 0 ? line.choice : 0;
   const option = options[choice];
@@ -42,10 +42,12 @@ export function check(line: Line, situation: Situation): Checked {
     if (text === "") return "it said nothing";
     if (text.length > MAX_LENGTH) return `it ran past ${MAX_LENGTH} characters`;
     if (LINK.test(text)) return "it contained a link";
-    const known = [option, theirs].flatMap((o) => (o ? [o.price, o.deposit, o.delivery] : []));
+    const known = [option, ours, theirs].flatMap((o) =>
+      o ? [o.price, o.deposit, o.delivery] : [],
+    );
     const allowed = new Set(numbersIn([...known, brief ?? ""].join(" ; ")));
     const stray = numbersIn(text).find((n) => !allowed.has(n));
-    return stray && `it mentioned ${stray}, which is in neither offer`;
+    return stray && `it mentioned ${stray}, which is not in any offer`;
   };
   const replaced = problem();
   return replaced ? { choice, text: say(situation, choice), replaced } : { choice, text };
