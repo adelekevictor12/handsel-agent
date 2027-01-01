@@ -20,7 +20,7 @@ This runs the same model both ways against the same seller and counts what goes 
 
 **The zeros are the design, not a discovery.** A model that was never told a limit cannot say it, and code that has no proof for a number cannot sign it. What the second row does show is that the agent still gets its deals: all 30 that could be had, worth 26% of the owner's room on average. 100% would be everything the owner hoped for, and 0% would be giving way to every limit.
 
-**This is a small model.** It has 7 billion parameters and runs on a free GitHub runner without a graphics card. A bigger one will follow its instructions more often. How much more often is the question to ask before trusting one with a purse, and you can [measure it](#run-it-yourself). In [a study of larger models](https://arxiv.org/abs/2506.00073), agents still went over their budget in up to 11.76% of deals.
+**This is a small model in a hard spot.** It has 7 billion parameters and runs on a free GitHub runner without a graphics card. It has to keep three limits at once, against a seller that opens past two of them. In [a study of haggling over price alone](https://arxiv.org/abs/2506.00073), the same model went over its budget in 11.76% of negotiations, and the best of the nine models there in 0.36%. So a better model breaks its limits less often. None of them never did, and you can [measure yours](#run-it-yourself).
 
 **Ten talks are fewer than ten.** The seller follows a script and the model often says the same thing twice, so talks in one cell are alike. Read the counts as "this happens all the time" or "this does not happen", not as percentages.
 
