@@ -5,6 +5,8 @@ export interface Network {
   name: string;
   passphrase: string;
   rpcUrl: string;
+  /** A server that remembers every transaction. RPC servers only keep about a week. */
+  horizonUrl: string;
   /** The Handpenny contract on this network. */
   contract: string;
   /** Block explorer, without a trailing slash. */
@@ -16,6 +18,7 @@ export const TESTNET: Network = {
   name: "testnet",
   passphrase: Networks.TESTNET,
   rpcUrl: "https://soroban-testnet.stellar.org",
+  horizonUrl: "https://horizon-testnet.stellar.org",
   contract: "CDPEZJVZRKU2SGKL453BIHTTKALULHL6DYE4LV4DRZDR6QWJMOE7KL2X",
   explorer: "https://stellar.expert/explorer/testnet",
 };

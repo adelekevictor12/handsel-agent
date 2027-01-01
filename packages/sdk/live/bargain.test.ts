@@ -65,7 +65,11 @@ describe("a bargain on testnet", () => {
       .catch((error: unknown) => error);
     if (!(refused instanceof Refused) || !refused.hash) throw refused;
     expect(refused.reason).toBe("BuyerPrice");
-    expect((await handpenny.rpc.getTransaction(refused.hash)).status).toBe("FAILED");
+    expect(await handpenny.past(refused.hash)).toMatchObject({
+      worked: false,
+      error: { reason: "BuyerPrice" },
+      strike: { terms: { price: 1750 } },
+    });
     // Nothing else happened: both mandates are as good as before.
     await handpenny.check(await offerAt(1350));
     console.log({ refused: refused.hash });

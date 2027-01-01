@@ -29,6 +29,7 @@ import { isErrorCode, Refused, TxFailed } from "./errors.ts";
 import type { Authority, Seals } from "./limits.ts";
 import type { Network } from "./network.ts";
 import { checkOffer, type Offer, type OfferFacts, signOffer } from "./offer.ts";
+import { type Found, type PastCall, readPast } from "./past.ts";
 import type { Side } from "./seal.ts";
 import { type Settlement, signSettlement } from "./settlement.ts";
 
@@ -202,6 +203,12 @@ export class Handpenny {
   async allowance(token: string, owner: string): Promise<bigint> {
     const args = [address(owner), address(this.network.contract)];
     return scValToNative(await this.#view(token, "allowance", args)) as bigint;
+  }
+
+  /** A call that is on the ledger, however old. Undefined if there is no such transaction. */
+  async past(hash: string): Promise<PastCall | undefined> {
+    const found = (await this.#recent(hash)) ?? (await this.#older(hash));
+    return found && readPast(found, this.network.passphrase);
   }
 
   /** Testnet only: create an account with 10,000 test XLM from Friendbot. */
@@ -434,6 +441,32 @@ export class Handpenny {
     });
   }
 
+  /** An RPC server knows why a transaction failed, but forgets it after about a week. */
+  async #recent(hash: string): Promise<Found | undefined> {
+    const { GetTransactionStatus } = rpc.Api;
+    const found = await patiently(() => this.rpc.getTransaction(hash));
+    if (found.status === GetTransactionStatus.NOT_FOUND) return undefined;
+    const { envelopeXdr: envelope, ledger, createdAt } = found;
+    const worked = found.status === GetTransactionStatus.SUCCESS;
+    const facts = { envelope, ledger, at: Number(createdAt), worked };
+    if (worked) return facts;
+    const events = found.diagnosticEventsXdr ?? [];
+    return { ...facts, error: this.#explain(found.resultXdr.toXdr("base64"), events, hash) };
+  }
+
+  /** Horizon remembers every transaction, without the reason. */
+  async #older(hash: string): Promise<Found | undefined> {
+    const old = await patiently(async () => {
+      const answer = await fetch(`${this.network.horizonUrl}/transactions/${hash}`);
+      if (answer.status === 404) return undefined;
+      if (!answer.ok) throw new Error(`Horizon answered ${answer.status}`);
+      return (await answer.json()) as HorizonTransaction;
+    });
+    if (!old) return undefined;
+    const { envelope_xdr: envelope, ledger, created_at, successful: worked } = old;
+    return { envelope, ledger, at: Date.parse(created_at) / 1000, worked };
+  }
+
   #build(source: Account, call: Call) {
     const { contract = this.network.contract, method, args, auth = [] } = call;
     return new TransactionBuilder(source, {
@@ -553,7 +586,7 @@ export class Handpenny {
    * that raised it, which matters because token contracts number their errors
    * from 1 as well.
    */
-  #explain(detail: string, events: xdr.DiagnosticEvent[], hash?: string): Error {
+  #explain(detail: string, events: xdr.DiagnosticEvent[], hash?: string): Refused | TxFailed {
     for (const { event } of events) {
       const [kind, error] = event.body.value.topics;
       if (kind?.type !== "scvSymbol" || kind.value.toString() !== "error") continue;
@@ -589,6 +622,14 @@ interface Call {
 }
 
 type Sent = Receipt & { value: unknown };
+
+/** The parts we use of Horizon's answer about a transaction. */
+interface HorizonTransaction {
+  envelope_xdr: string;
+  successful: boolean;
+  ledger: number;
+  created_at: string;
+}
 
 type Simulated = rpc.Api.SimulateTransactionSuccessResponse & {
   result: rpc.Api.SimulateHostFunctionResult;

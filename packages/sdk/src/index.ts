@@ -16,6 +16,7 @@ export * from "./limits.ts";
 export * from "./money.ts";
 export * from "./network.ts";
 export * from "./offer.ts";
+export type { PastCall, PastStrike } from "./past.ts";
 export * from "./seal.ts";
 export * from "./settlement.ts";
 export * from "./text.ts";

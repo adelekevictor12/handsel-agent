@@ -1,7 +1,7 @@
 /** The contract's types as plain TypeScript, and how they become ledger values. */
 import { Address, scValToBigInt, xdr } from "@stellar/stellar-sdk";
 import { Spec } from "@stellar/stellar-sdk/contract";
-import type { Numbers, Seals, Slips } from "./limits.ts";
+import type { Numbers, Seals, Slips, Triple } from "./limits.ts";
 import type { Side } from "./seal.ts";
 import { SPEC_ENTRIES } from "./spec.generated.ts";
 
@@ -165,6 +165,13 @@ const readTable = (t: RawTable): Table => ({
 
 const readBytes = (bytes: Maybe<Uint8Array>) => (bytes ? new Uint8Array(bytes) : undefined);
 
+/** Only the three values, as plain byte arrays whatever the library returns. */
+const readTriple = ({ price, deposit, days }: Triple): Triple => ({
+  price: new Uint8Array(price),
+  deposit: new Uint8Array(deposit),
+  days: new Uint8Array(days),
+});
+
 function readMandateState({ tag, values }: RawUnion): MandateState {
   switch (tag) {
     case "Open":
@@ -230,6 +237,15 @@ export const decode = {
   amount: (value: xdr.ScVal): bigint => scValToBigInt(value),
   terms: (value: xdr.ScVal): Terms => rawTerms(spec.scValToNative<Terms>(value, udt("Terms"))),
   counts: (value: xdr.ScVal): Counts => spec.scValToNative<Counts>(value, udt("Counts")),
+  /** What a call to `strike` was given. */
+  strike([terms, buySlips, sellSlips]: xdr.ScVal[]) {
+    if (!terms || !buySlips || !sellSlips) throw new Error("that is not a strike");
+    return {
+      terms: decode.terms(terms),
+      buySlips: readTriple(spec.scValToNative<Slips>(buySlips, udt("Slips"))),
+      sellSlips: readTriple(spec.scValToNative<Slips>(sellSlips, udt("Slips"))),
+    };
+  },
   mandate(id: number, value: xdr.ScVal): Mandate {
     const raw = spec.scValToNative<RawMandate>(value, udt("Mandate"));
     return {
@@ -238,11 +254,7 @@ export const decode = {
       agent: raw.agent,
       side: raw.side.tag === "Buy" ? "buy" : "sell",
       table: readTable(raw.table),
-      seals: {
-        price: new Uint8Array(raw.seals.price),
-        deposit: new Uint8Array(raw.seals.deposit),
-        days: new Uint8Array(raw.seals.days),
-      },
+      seals: readTriple(raw.seals),
       onlyWith: raw.only_with ?? undefined,
       expiresAt: Number(raw.expires_at),
       state: readMandateState(raw.state),
