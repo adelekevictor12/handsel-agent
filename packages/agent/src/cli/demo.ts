@@ -29,18 +29,22 @@ const seen = (hash: string) => explorerLink(TESTNET, "tx", hash);
 /** What the thief asks for. The buyer's limit is 1,500. */
 const TOO_MUCH = 1750;
 
+/** Started with `npm run demo`, where the command itself is not installed. */
+const IN_REPO = process.env.npm_lifecycle_event === "demo";
+const DEMO = IN_REPO ? "npm run demo --" : "handpenny demo";
+
 export async function demo(speaker: Speaker, file: string): Promise<void> {
   const handpenny = new Handpenny(TESTNET);
   const began = Date.now();
   line(
     strong("Two agents haggle over 40 chairs. Each owner has a limit that nobody else can see."),
   );
+  line("Everything happens on Stellar testnet, with test money.");
   line(
     speaker === template
-      ? "They speak in fixed sentences here. Add --speaker claude to have a language model do it."
+      ? `They speak in fixed sentences. To have a language model do it: ${DEMO} --speaker claude`
       : `Both speak with ${speaker.name}.`,
   );
-  line("Accounts, money and transactions are real ones on Stellar testnet.");
 
   heading("The contract");
   const code = await handpenny.code();
@@ -71,8 +75,7 @@ export async function demo(speaker: Speaker, file: string): Promise<void> {
   line();
   line(strong(`Done in ${Math.round((Date.now() - began) / 1000)} seconds.`));
   line(`Every transaction is listed in ${file}. To check them against the ledger:`);
-  const script = process.env.npm_lifecycle_event === "demo";
-  line(`  ${script ? "npm run verify" : `handpenny verify ${file}`}`);
+  line(`  ${IN_REPO ? "npm run verify" : "handpenny verify"} ${file}`);
 }
 
 /** The first order, told as it happens. */
@@ -96,7 +99,8 @@ async function goodOrder(handpenny: Handpenny, speaker: Speaker): Promise<OrderR
 
   heading("A thief takes the buyer's agent");
   const loot = inWords({ ...CHAIRS.buyer.limits, price: TOO_MUCH }, CHAIRS.step, token).price;
-  note(`They have its secret key and every slip its owner could hand out. They sign ${loot}.`);
+  note("They have its secret key, and every proof of authority its owner could hand out.");
+  note(`They sign an offer of ${loot}. The seller's agent would love to take it ...`);
   const refusal = await overpay(handpenny, table, TOO_MUCH);
   if (!refusal.hash) throw refusal;
   claims.push({ call: "strike", hash: refusal.hash, refused: refusal.reason });
