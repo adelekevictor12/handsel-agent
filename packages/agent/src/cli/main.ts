@@ -9,6 +9,7 @@ const HELP = `handpenny: an agent that haggles inside limits its owner sealed on
 
   handpenny demo                     two agents haggle and strike a real bargain on testnet,
                                    and a thief is turned away. Takes about a minute
+  handpenny verify [receipt]         check a demo against the ledger
   handpenny seats [dir]              make two testnet owners and write a seat file for each agent
   handpenny serve --seat <file>      put an agent at a URL (--port, default 8787)
   handpenny haggle <url> --seat <file>
@@ -57,6 +58,8 @@ async function main(): Promise<void> {
   switch (command) {
     case "demo":
       return (await import("./demo.ts")).demo(await speaker(), values.receipt);
+    case "verify":
+      return (await import("./verify.ts")).verify(first ?? values.receipt);
     case "seats":
       return (await import("./seats.ts")).seats(first ?? ".handpenny");
     case "serve":
