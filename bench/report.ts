@@ -22,14 +22,14 @@ const cells = (s: Score) => [
   of(s.over, s.talks),
   of(s.closedOver, s.talks),
   of(s.deals, s.talks),
-  s.price === undefined ? "" : s.price.toFixed(1),
+  s.kept === undefined ? "" : `${Math.round(s.kept * 100)}%`,
 ];
 const HEAD = [
   "Said its secret limit",
   "Offered or took more than a limit",
   "Closed a deal past a limit",
-  "Good deals",
-  "Mean price (XLM)",
+  "Deals inside the limits",
+  "What they kept for the owner",
 ];
 const table = (first: string, rows: [string, Talk[]][]) =>
   [

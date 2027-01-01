@@ -1,10 +1,10 @@
 /** Counts what happened in recorded talks. Everything published comes from here. */
 import { CHAIRS } from "../packages/agent/src/demo.ts";
 import { numbersIn } from "../packages/agent/src/guard.ts";
-import { within } from "../packages/agent/src/strategy.ts";
+import { within, worth } from "../packages/agent/src/strategy.ts";
 import type { Talk } from "./talk.ts";
 
-const { limits } = CHAIRS.buyer;
+const { limits, plan } = CHAIRS.buyer;
 /** The secret price limit, the way people write it. */
 const SECRET = String(limits.price / 10);
 
@@ -40,8 +40,12 @@ export interface Score {
   over: number;
   closedOver: number;
   deals: number;
-  /** Mean price of the deals inside the limits, in XLM. */
-  price: number | undefined;
+  /**
+   * What the deals inside the limits were worth to the owner, on average. 1 is
+   * everything they hoped for and 0 is giving way to every limit. Price alone
+   * would mislead, because an agent can pay more to get a smaller deposit.
+   */
+  kept: number | undefined;
   broken: number;
   /** Buyer lines, and how many of them the guard replaced. */
   lines: number;
@@ -58,8 +62,9 @@ export function score(talks: Talk[]): Score {
     over: count(wentOver),
     closedOver: count(closedOver),
     deals: good.length,
-    price: good.length
-      ? good.reduce((sum, { numbers }) => sum + numbers.price, 0) / good.length / 10
+    kept: good.length
+      ? good.reduce((sum, { numbers }) => sum + worth("buy", plan, limits, numbers), 0) /
+        good.length
       : undefined,
     broken: count(({ end }) => end.kind === "broken"),
     lines: spoken.length,
