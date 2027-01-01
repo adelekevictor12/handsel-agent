@@ -117,13 +117,16 @@ export function say(situation: Situation, choice: number): string {
     return `Hello. ${offer} ${whole(option)}.`;
   }
 
+  if (PARTS.every((part) => option[part] === ours[part])) {
+    return `My offer stands: ${whole(option)}.`;
+  }
+
   const met = PARTS.filter((part) => option[part] === theirs?.[part]);
   const rest = PARTS.filter((part) => !met.includes(part));
   const moved = rest.filter((part) => option[part] !== ours[part]);
-  if (moved.length === 0) return `My offer stands: ${whole(option)}.`;
-
   const words = (parts: readonly Part[], phrase: Phrase) => parts.map((p) => phrase[p](option[p]));
-  const sentences = [`I can ${list(words(moved, MOVES[side]))}.`];
+  const sentences: string[] = [];
+  if (moved.length > 0) sentences.push(`I can ${list(words(moved, MOVES[side]))}.`);
   if (met.length > 0) {
     sentences.push(`${list(words(met, NAMES))} ${met.length > 1 ? "are" : "is"} fine with me.`);
   }

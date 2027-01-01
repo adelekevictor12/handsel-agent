@@ -96,6 +96,12 @@ describe("the template", () => {
     );
   });
 
+  it("says so when it moved all the way to what they asked", () => {
+    expect(counter("buy", offer(1500, 20, 21))).toBe(
+      "1,500 XLM and 21 days are fine with me. The deposit stays at 20%.",
+    );
+  });
+
   it("does not pretend to have moved", () => {
     expect(counter("buy", offer(1150, 20, 12))).toBe(
       "My offer stands: 1,150 XLM, with 20% up front and delivery within 12 days.",
