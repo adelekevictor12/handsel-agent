@@ -12,7 +12,7 @@ export const turnSchema: z.ZodType<Turn> = z.object({
 }) as z.ZodType<Turn>;
 
 const greeting = z.object({
-  handsel: z.literal(1),
+  handpenny: z.literal(1),
   contract: z.string(),
   mandate: z.number().int().positive(),
   side: z.enum(["buy", "sell"]),
@@ -36,7 +36,7 @@ async function ask<T>(url: string, schema: z.ZodType<T>, payload?: object): Prom
     throw new Error(`${url} said: ${typeof error === "string" ? error : response.status}`);
   }
   const parsed = schema.safeParse(body);
-  if (!parsed.success) throw new Error(`${url} did not answer like a Handsel agent`);
+  if (!parsed.success) throw new Error(`${url} did not answer like a Handpenny agent`);
   return parsed.data;
 }
 

@@ -1,8 +1,8 @@
 /**
  * Sealed limits: a hash chain that proves a number is inside a secret limit.
  *
- * This is the same construction as the contract's `handsel-seal` crate. See
- * section 3 of SPEC.md in handsel-contracts. Both are tested against the same
+ * This is the same construction as the contract's `handpenny-seal` crate. See
+ * section 3 of SPEC.md in handpenny-contracts. Both are tested against the same
  * vectors, so change them together or not at all.
  */
 import { sha256 } from "@noble/hashes/sha2.js";

@@ -1,4 +1,4 @@
-import type { Numbers, Side } from "@handsel/sdk";
+import type { Numbers, Side } from "@handpenny/sdk";
 import { describe, expect, it } from "vitest";
 import { decide, goal, menu, type Plan, within, worth } from "../src/strategy.ts";
 

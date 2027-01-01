@@ -8,7 +8,7 @@ import { Authority } from "../src/limits.ts";
 import { split } from "../src/money.ts";
 import { decodeOffer, encodeOffer } from "../src/offer.ts";
 import { hashText } from "../src/text.ts";
-import { handsel, openPair, type Pair, table, XLM } from "./world.ts";
+import { handpenny, openPair, type Pair, table, XLM } from "./world.ts";
 
 let pair: Pair;
 beforeAll(async () => {
@@ -18,12 +18,12 @@ beforeAll(async () => {
 describe("a bargain on testnet", () => {
   it("shows both mandates to anyone, but not the limits", async () => {
     const { buyer, seller, ids } = pair;
-    const [one, two] = await handsel.mandates([ids.buy, ids.sell]);
+    const [one, two] = await handpenny.mandates([ids.buy, ids.sell]);
     expect(one?.owner).toBe(buyer.owner.address);
     expect(one?.seals).toEqual(buyer.seals);
     expect(two?.agent).toBe(seller.agent.address);
     expect(two?.state).toEqual({ kind: "open" });
-    expect(await handsel.allowance(XLM, buyer.owner.address)).toBe(5_000_000_000n);
+    expect(await handpenny.allowance(XLM, buyer.owner.address)).toBe(5_000_000_000n);
   });
 
   it("refuses a hacked buyer's agent that signs 1,600 with its real key", async () => {
@@ -35,8 +35,8 @@ describe("a bargain on testnet", () => {
     const best = granted.slipsFor({ ...offer.terms, price: 1500 });
     const forged = { slipsFor: () => best } as unknown as Authority;
     const refusal = { name: "Refused", reason: "BuyerPrice", code: 20 };
-    await expect(handsel.strike(buyer.agent, offer, forged)).rejects.toMatchObject(refusal);
-    await expect(handsel.rehearse(buyer.agent.address, offer, forged)).rejects.toMatchObject(
+    await expect(handpenny.strike(buyer.agent, offer, forged)).rejects.toMatchObject(refusal);
+    await expect(handpenny.rehearse(buyer.agent.address, offer, forged)).rejects.toMatchObject(
       refusal,
     );
   });
@@ -44,28 +44,28 @@ describe("a bargain on testnet", () => {
   it("strikes at an agreed price, pays the deposit and holds the rest", async () => {
     const { buyer, seller, offerAt } = pair;
     const offer = decodeOffer(encodeOffer(await offerAt(1350)));
-    await handsel.check(offer);
+    await handpenny.check(offer);
 
-    const before = await handsel.balance(XLM, seller.owner.address);
+    const before = await handpenny.balance(XLM, seller.owner.address);
     const granted = Authority.grant(buyer.secret, { price: 1400, deposit: 30, days: 21 });
     // A rehearsal goes through and leaves everything as it was.
-    await handsel.rehearse(buyer.agent.address, offer, granted);
-    expect((await handsel.mandate(offer.terms.buy))?.state).toEqual({ kind: "open" });
-    const struck = await handsel.strike(buyer.agent, offer, granted);
+    await handpenny.rehearse(buyer.agent.address, offer, granted);
+    expect((await handpenny.mandate(offer.terms.buy))?.state).toEqual({ kind: "open" });
+    const struck = await handpenny.strike(buyer.agent, offer, granted);
     const { total, deposit, held } = split(table.step, 1350, 30);
 
-    const bargain = await handsel.bargain(struck.id);
+    const bargain = await handpenny.bargain(struck.id);
     expect(bargain).toMatchObject({ price: total, deposit, held, state: { kind: "struck" } });
-    expect(await handsel.balance(XLM, seller.owner.address)).toBe(before + deposit);
-    await expect(handsel.check(offer)).rejects.toThrow("is closed");
+    expect(await handpenny.balance(XLM, seller.owner.address)).toBe(before + deposit);
+    await expect(handpenny.check(offer)).rejects.toThrow("is closed");
 
     const evidence = hashText("waybill 118, signed by the gate");
-    const sent = await handsel.deliver(seller.owner, struck.id, evidence);
-    const delivered = await handsel.bargain(struck.id);
+    const sent = await handpenny.deliver(seller.owner, struck.id, evidence);
+    const delivered = await handpenny.bargain(struck.id);
     expect(delivered?.state.kind).toBe("delivered");
 
-    const paid = await handsel.accept(buyer.owner, struck.id);
-    const closed = await handsel.bargain(struck.id);
+    const paid = await handpenny.accept(buyer.owner, struck.id);
+    const closed = await handpenny.bargain(struck.id);
     expect(closed).toMatchObject({ held: 0n, state: { kind: "paid" } });
 
     const costs = { ...pair.costs, strike: struck.fee, deliver: sent.fee, accept: paid.fee };

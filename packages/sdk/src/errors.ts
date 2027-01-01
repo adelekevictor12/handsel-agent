@@ -1,7 +1,7 @@
 /** The contract's error codes, and what each one means to a person. */
 
 /**
- * Codes are never renumbered. See section 12 of SPEC.md in handsel-contracts.
+ * Codes are never renumbered. See section 12 of SPEC.md in handpenny-contracts.
  *
  * 20 to 25 mean that a slip does not fit its seal. The number may still be one
  * that the owner would have agreed to. The contract cannot tell.

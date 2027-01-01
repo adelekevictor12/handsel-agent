@@ -5,7 +5,7 @@ import {
   keypairSigner,
   type Numbers,
   type Side,
-} from "@handsel/sdk";
+} from "@handpenny/sdk";
 import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { haggle, type Said } from "../src/haggle.ts";

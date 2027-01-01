@@ -1,5 +1,5 @@
 /** What a language model is told. Nothing here is secret, because the speaker never has secrets. */
-import type { Side } from "@handsel/sdk";
+import type { Side } from "@handpenny/sdk";
 import type { Line, Situation, Spoken } from "./speaker.ts";
 
 /** The same for a whole negotiation, so a provider can cache it. */

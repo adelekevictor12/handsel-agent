@@ -4,7 +4,7 @@
  */
 import {
   type AuthSigner,
-  type Handsel,
+  type Handpenny,
   hashText,
   keypairSigner,
   type Mandate,
@@ -13,7 +13,7 @@ import {
   type Side,
   sealLimits,
   type TokenInfo,
-} from "@handsel/sdk";
+} from "@handpenny/sdk";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Negotiator } from "./negotiator.ts";
 import { type AskOwner, inStages } from "./owner.ts";
@@ -111,7 +111,7 @@ export interface DemoOptions {
 const HOUR = 3600;
 
 export async function setTable(
-  handsel: Handsel,
+  handpenny: Handpenny,
   scenario: Scenario,
   options: DemoOptions,
 ): Promise<DemoTable> {
@@ -133,12 +133,12 @@ export async function setTable(
   onProgress?.({ step: "accounts" });
   const accounts = [people.buy, people.sell].flatMap(({ owner, agent }) => [owner, agent]);
   const [token] = await Promise.all([
-    handsel.token(scenario.token),
-    ...accounts.map(({ address }) => handsel.fund(address)),
+    handpenny.token(scenario.token),
+    ...accounts.map(({ address }) => handpenny.fund(address)),
   ]);
 
   onProgress?.({ step: "mandates" });
-  const clock = await handsel.clock();
+  const clock = await handpenny.clock();
   const expiresAt = clock.now + HOUR;
   const table = {
     brief: hashText(scenario.brief),
@@ -148,16 +148,16 @@ export async function setTable(
   };
   const open = async (side: Side) => {
     const { owner, agent, seals } = people[side];
-    return handsel.open(owner, { agent: agent.address, side, table, seals, expiresAt });
+    return handpenny.open(owner, { agent: agent.address, side, table, seals, expiresAt });
   };
   // Approve a round number well above the limit, so the allowance gives no hint of it.
   const allowance = scenario.step * 10_000n;
   const [approved, bought, sold] = await Promise.all([
-    handsel.approve(people.buy.owner, scenario.token, allowance, { ...clock, expiresAt }),
+    handpenny.approve(people.buy.owner, scenario.token, allowance, { ...clock, expiresAt }),
     open("buy"),
     open("sell"),
   ]);
-  const [buy, sell] = await handsel.mandates([bought.id, sold.id]);
+  const [buy, sell] = await handpenny.mandates([bought.id, sold.id]);
   if (!buy || !sell) throw new Error("the mandates did not appear on-chain");
   const hashes = { approve: approved.hash, buy: bought.hash, sell: sold.hash };
   onProgress?.({ step: "ready", buy: buy.id, sell: sell.id, hashes });
@@ -167,7 +167,7 @@ export async function setTable(
   const sit = (me: Owner, them: Owner, party: Party, speaker: Speaker, askMe?: AskOwner) => {
     const { first, ask } = inStages(me.secret, party.plan.hope);
     return new Negotiator({
-      chain: handsel,
+      chain: handpenny,
       signer: me.agent,
       mine: me.mandate,
       theirs: them.mandate,

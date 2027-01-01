@@ -1,8 +1,8 @@
-# @handsel/agent
+# @handpenny/agent
 
 An agent that haggles over price, deposit and delivery days for its owner. The
 owner's limits are sealed on Stellar. The agent is never told what they are, and
-the [contract](https://github.com/adelekevictor12/handsel-contracts) refuses
+the [contract](https://github.com/adelekevictor12/handpenny-contracts) refuses
 anything past them.
 
 ## Try it
@@ -11,7 +11,7 @@ Two agents, four testnet accounts and a real bargain, in about half a minute.
 Needs Node 22.18 or later, and no keys.
 
 ```sh
-npx --yes --package=https://github.com/adelekevictor12/handsel-agent/releases/download/v0.1.0/handsel-agent-0.1.0.tgz handsel demo
+npx --yes --package=https://github.com/adelekevictor12/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz handpenny demo
 ```
 
 ```text
@@ -35,20 +35,20 @@ Bargain 11 struck.
 
 | | |
 |---|---|
-| `handsel demo` | Two agents haggle and strike a bargain on testnet |
-| `handsel seats [dir]` | Make two testnet owners, and a seat file for each one's agent |
-| `handsel serve --seat <file> [--port 8787]` | Put an agent at a URL |
-| `handsel haggle <url> --seat <file>` | Send an agent to haggle with the one at a URL |
-| `handsel mcp --seat <file>` | Give your own assistant the seat, over MCP |
-| `handsel raise <url> <code>` | Send an agent more authority from its owner |
+| `handpenny demo` | Two agents haggle and strike a bargain on testnet |
+| `handpenny seats [dir]` | Make two testnet owners, and a seat file for each one's agent |
+| `handpenny serve --seat <file> [--port 8787]` | Put an agent at a URL |
+| `handpenny haggle <url> --seat <file>` | Send an agent to haggle with the one at a URL |
+| `handpenny mcp --seat <file>` | Give your own assistant the seat, over MCP |
+| `handpenny raise <url> <code>` | Send an agent more authority from its owner |
 
 A seat file is what an owner gives an agent: its key, today's authority and how
 to bargain. It never holds the owner's limits. The
-[web app](https://adelekevictor12.github.io/handsel-app/) writes one too.
+[web app](https://adelekevictor12.github.io/handpenny-app/) writes one too.
 
 Keep it private. Whoever has it can strike a bargain up to today's authority. To
 keep the key somewhere else, take `agentKey` out of the file and set
-`HANDSEL_AGENT_KEY`.
+`HANDPENNY_AGENT_KEY`.
 
 ## Who does the talking
 
@@ -59,7 +59,7 @@ Claude:
 
 ```sh
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-handsel demo --speaker claude
+handpenny demo --speaker claude
 ```
 
 This uses `claude-opus-5-6`, which needs an account with 30-day data retention.
@@ -69,10 +69,10 @@ machine:
 
 ```sh
 ollama pull qwen2.5:7b
-handsel demo --speaker qwen2.5:7b --url http://localhost:11434/v1
+handpenny demo --speaker qwen2.5:7b --url http://localhost:11434/v1
 ```
 
-Set `HANDSEL_MODEL_KEY` if the server wants a key.
+Set `HANDPENNY_MODEL_KEY` if the server wants a key.
 
 The model never decides a number. It is shown a few offers that are worth the
 same to the owner, picks one and writes the words. Whatever the other side talks
@@ -80,18 +80,18 @@ it into, it costs the owner nothing.
 
 ## Give your own assistant a seat
 
-`handsel mcp` works with any assistant that speaks MCP. Here the assistant does
+`handpenny mcp` works with any assistant that speaks MCP. Here the assistant does
 choose the numbers, and it can still only sign what today's authority covers.
 
 ```json
 {
   "mcpServers": {
-    "handsel": {
+    "handpenny": {
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/adelekevictor12/handsel-agent/releases/download/v0.1.0/handsel-agent-0.1.0.tgz",
-        "handsel", "mcp", "--seat", "/full/path/to/buyer.json"
+        "--package=https://github.com/adelekevictor12/handpenny-agent/releases/download/v0.1.0/handpenny-agent-0.1.0.tgz",
+        "handpenny", "mcp", "--seat", "/full/path/to/buyer.json"
       ]
     }
   }
@@ -113,8 +113,8 @@ choose the numbers, and it can still only sign what today's authority covers.
 A speaker is anything with a name and a `speak` function:
 
 ```js
-import { CHAIRS, haggle, setTable, template } from "@handsel/agent";
-import { Handsel, TESTNET } from "@handsel/sdk";
+import { CHAIRS, haggle, setTable, template } from "@handpenny/agent";
+import { Handpenny, TESTNET } from "@handpenny/sdk";
 
 // A speaker is shown a few offers that are all worth the same to the owner. It
 // picks one and says it. This one picks the last and wastes no words.
@@ -130,7 +130,7 @@ const brisk = {
 };
 
 // Two owners, two agents and sealed limits, all new, on testnet.
-const table = await setTable(new Handsel(TESTNET), CHAIRS, {
+const table = await setTable(new Handpenny(TESTNET), CHAIRS, {
   buyerSpeaker: brisk,
   sellerSpeaker: template,
 });
@@ -147,11 +147,11 @@ for await (const { by, turn } of haggle(buy, sell)) {
 
 ## Over HTTP
 
-`handsel serve` answers three requests. Any site may call them.
+`handpenny serve` answers three requests. Any site may call them.
 
 | | In | Out |
 |---|---|---|
-| `GET /` | | `{ handsel: 1, network, contract, mandate, side, brief }` |
+| `GET /` | | `{ handpenny: 1, network, contract, mandate, side, brief }` |
 | `POST /turn` | `{ mandate, turn: { text, offer?, rounds? } }` | `{ turn: { text, offer?, struck?, walked? } }` |
 | `POST /authority` | `{ code }` | `{ ok: true }` |
 

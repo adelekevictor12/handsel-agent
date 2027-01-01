@@ -1,5 +1,5 @@
-import { CHAIRS, haggle, setTable, template } from "@handsel/agent";
-import { Handsel, TESTNET } from "@handsel/sdk";
+import { CHAIRS, haggle, setTable, template } from "@handpenny/agent";
+import { Handpenny, TESTNET } from "@handpenny/sdk";
 
 // A speaker is shown a few offers that are all worth the same to the owner. It
 // picks one and says it. This one picks the last and wastes no words.
@@ -15,7 +15,7 @@ const brisk = {
 };
 
 // Two owners, two agents and sealed limits, all new, on testnet.
-const table = await setTable(new Handsel(TESTNET), CHAIRS, {
+const table = await setTable(new Handpenny(TESTNET), CHAIRS, {
   buyerSpeaker: brisk,
   sellerSpeaker: template,
 });

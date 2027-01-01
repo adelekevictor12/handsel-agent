@@ -1,7 +1,7 @@
-/** `handsel seats`: two owners on testnet and a seat file for each one's agent, to try things with. */
+/** `handpenny seats`: two owners on testnet and a seat file for each one's agent, to try things with. */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Handsel, TESTNET } from "@handsel/sdk";
+import { Handpenny, TESTNET } from "@handpenny/sdk";
 import { CHAIRS, type Owner, type Party, setTable } from "../demo.ts";
 import { inStages } from "../owner.ts";
 import { seatFile } from "../seat.ts";
@@ -10,7 +10,7 @@ import { dim, line, strong } from "./print.ts";
 
 export async function seats(dir: string): Promise<void> {
   line("Making two owners and two agents on testnet ...");
-  const table = await setTable(new Handsel(TESTNET), CHAIRS, {
+  const table = await setTable(new Handpenny(TESTNET), CHAIRS, {
     buyerSpeaker: template,
     sellerSpeaker: template,
   });
@@ -28,9 +28,9 @@ export async function seats(dir: string): Promise<void> {
   const seller = await write(table.seller, CHAIRS.seller, "seller");
   line();
   line(strong("Put the seller's agent at a URL, and send the buyer's agent to it:"));
-  line(`  handsel serve --seat ${seller}`);
-  line(`  handsel haggle http://localhost:8787 --seat ${buyer}`);
+  line(`  handpenny serve --seat ${seller}`);
+  line(`  handpenny haggle http://localhost:8787 --seat ${buyer}`);
   line();
   line(strong("Or give your own assistant the buyer's seat:"));
-  line(`  handsel mcp --seat ${buyer}`);
+  line(`  handpenny mcp --seat ${buyer}`);
 }

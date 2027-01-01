@@ -3,6 +3,6 @@ dist
 *.tsbuildinfo
 *.tgz
 .env
-.handsel
+.handpenny
 coverage
 bench/out

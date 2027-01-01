@@ -1,6 +1,6 @@
 // Writes packages/sdk/src/spec.generated.ts from a compiled contract.
 //
-//   node scripts/spec.mjs ../handsel-contracts/target/wasm32v1-none/release/handsel.wasm
+//   node scripts/spec.mjs ../handpenny-contracts/target/wasm32v1-none/release/handpenny.wasm
 //
 // Run it again whenever the contract's interface changes.
 import { createHash } from "node:crypto";
@@ -9,7 +9,7 @@ import { Spec } from "@stellar/stellar-sdk/contract";
 
 const path = process.argv[2];
 if (!path) {
-  console.error("usage: node scripts/spec.mjs <path to handsel.wasm>");
+  console.error("usage: node scripts/spec.mjs <path to handpenny.wasm>");
   process.exit(2);
 }
 const wasm = new Uint8Array(readFileSync(path));

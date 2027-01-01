@@ -7,13 +7,13 @@ import {
   type Authority,
   decodeAuthority,
   encodeAuthority,
-  type Handsel,
+  type Handpenny,
   hashText,
   keypairSigner,
   type Mandate,
   sameBytes,
   sameTable,
-} from "@handsel/sdk";
+} from "@handpenny/sdk";
 import { Keypair } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import type { Chain, Seat } from "./negotiator.ts";
@@ -24,7 +24,7 @@ const care = z.number().min(0);
 const seatSchema = z.object({
   /** Which mandate this seat is for. */
   mandate: z.number().int().positive(),
-  /** The agent's secret key. Can be left out and given as HANDSEL_AGENT_KEY. */
+  /** The agent's secret key. Can be left out and given as HANDPENNY_AGENT_KEY. */
   agentKey: z.string().startsWith("S").optional(),
   /** An authority code from the owner. */
   authority: z.string().min(1),
@@ -57,19 +57,20 @@ export function seatFile(seat: {
 
 /** Everything an agent needs, except who it is facing and how it talks. */
 export type OpenSeat = Omit<Seat, "chain" | "theirs" | "speaker" | "askOwner"> & {
-  chain: Chain & Pick<Handsel, "mandate">;
+  chain: Chain & Pick<Handpenny, "mandate">;
 };
 
 /** Check a seat file against the chain. Says plainly what is wrong with it. */
 export async function takeSeat(
   file: unknown,
-  chain: OpenSeat["chain"] & Pick<Handsel, "token">,
+  chain: OpenSeat["chain"] & Pick<Handpenny, "token">,
   key?: string,
 ): Promise<OpenSeat> {
   const parsed = seatSchema.safeParse(file);
   if (!parsed.success) throw new Error(`this is not a seat file\n${z.prettifyError(parsed.error)}`);
   const { mandate, agentKey = key, authority: code, plan, brief } = parsed.data;
-  if (!agentKey) throw new Error("the seat file has no agentKey, and HANDSEL_AGENT_KEY is not set");
+  if (!agentKey)
+    throw new Error("the seat file has no agentKey, and HANDPENNY_AGENT_KEY is not set");
   const signer = keypairSigner(Keypair.fromSecret(agentKey));
 
   const mine = await chain.mandate(mandate);

@@ -17,7 +17,7 @@ import { type Authority, type Field, firstUnproven, type Slips } from "./limits.
 import { SEAL_BYTES, type Side } from "./seal.ts";
 
 export interface Offer {
-  /** The Handsel contract this offer is for. */
+  /** The Handpenny contract this offer is for. */
   contract: string;
   /** Which side made it. */
   by: Side;

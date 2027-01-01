@@ -3,7 +3,7 @@
  * owner does, not where the agent does. The agent gets slips for a modest
  * authority first and has to ask for more.
  */
-import { Authority, type Numbers, type OwnerSecret } from "@handsel/sdk";
+import { Authority, type Numbers, type OwnerSecret } from "@handpenny/sdk";
 
 /** What an agent tells its owner when it is stuck. */
 export interface Request {

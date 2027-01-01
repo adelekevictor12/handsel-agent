@@ -38,11 +38,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
-          agent="handsel-agent-${GITHUB_REF_NAME#v}.tgz"
+          agent="handpenny-agent-${GITHUB_REF_NAME#v}.tgz"
           sed -e "s|BASE|$base|g" -e "s|AGENT|$agent|g" -e "s|REPO|$GITHUB_REPOSITORY|g" \
             .github/release-notes.md > body.md
           gh release create "$GITHUB_REF_NAME" release/*.tgz --title "$GITHUB_REF_NAME" --notes-file body.md
       - name: Use it the way the README says
         run: |
           cd "$RUNNER_TEMP"
-          npx --yes --package="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/handsel-agent-${GITHUB_REF_NAME#v}.tgz" handsel demo
+          npx --yes --package="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/handpenny-agent-${GITHUB_REF_NAME#v}.tgz" handpenny demo

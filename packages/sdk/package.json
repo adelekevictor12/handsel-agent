@@ -1,12 +1,12 @@
 {
-  "name": "@handsel/sdk",
+  "name": "@handpenny/sdk",
   "version": "0.1.0",
-  "description": "Seal a limit, sign an offer and strike a bargain on the Handsel contract. Runs in Node and the browser.",
+  "description": "Seal a limit, sign an offer and strike a bargain on the Handpenny contract. Runs in Node and the browser.",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adelekevictor12/handsel-agent.git",
+    "url": "git+https://github.com/adelekevictor12/handpenny-agent.git",
     "directory": "packages/sdk"
   },
   "sideEffects": false,

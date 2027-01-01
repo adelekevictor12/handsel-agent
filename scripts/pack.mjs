@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 export function pack(base, folder) {
   const out = resolve(folder);
   mkdirSync(out, { recursive: true });
-  const copy = mkdtempSync(join(tmpdir(), "handsel-pack-"));
+  const copy = mkdtempSync(join(tmpdir(), "handpenny-pack-"));
   try {
     const files = {};
     for (const name of ["sdk", "agent"]) {
@@ -25,7 +25,7 @@ export function pack(base, folder) {
       cpSync(join(from, "README.md"), join(to, "README.md"));
       cpSync(join(root, "LICENSE"), join(to, "LICENSE"));
       const about = JSON.parse(readFileSync(join(from, "package.json"), "utf8"));
-      if (name === "agent") about.dependencies["@handsel/sdk"] = `${base}/${files.sdk}`;
+      if (name === "agent") about.dependencies["@handpenny/sdk"] = `${base}/${files.sdk}`;
       writeFileSync(join(to, "package.json"), `${JSON.stringify(about, null, 2)}\n`);
       const said = execSync(`npm pack --json --pack-destination "${out}"`, {
         cwd: to,

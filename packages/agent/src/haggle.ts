@@ -1,5 +1,5 @@
 /** Two agents in one place, taking turns until one of them strikes or walks away. */
-import type { Side } from "@handsel/sdk";
+import type { Side } from "@handpenny/sdk";
 import type { Negotiator, Step } from "./negotiator.ts";
 
 export interface Said extends Step {

@@ -7,7 +7,7 @@
     "allowImportingTsExtensions": true,
     "types": ["node"],
     "paths": {
-      "@handsel/sdk": ["./packages/sdk/src/index.ts"]
+      "@handpenny/sdk": ["./packages/sdk/src/index.ts"]
     }
   },
   "include": [

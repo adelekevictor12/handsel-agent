@@ -5,13 +5,13 @@ export interface Network {
   name: string;
   passphrase: string;
   rpcUrl: string;
-  /** The Handsel contract on this network. */
+  /** The Handpenny contract on this network. */
   contract: string;
   /** Block explorer, without a trailing slash. */
   explorer: string;
 }
 
-/** From `deployments/testnet.json` in handsel-contracts. Not audited. Test money only. */
+/** From `deployments/testnet.json` in handpenny-contracts. Not audited. Test money only. */
 export const TESTNET: Network = {
   name: "testnet",
   passphrase: Networks.TESTNET,

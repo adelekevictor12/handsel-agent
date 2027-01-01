@@ -8,7 +8,7 @@ import { basename, join } from "node:path";
 import { promisify } from "node:util";
 import { pack } from "./pack.mjs";
 
-const away = mkdtempSync(join(tmpdir(), "handsel-"));
+const away = mkdtempSync(join(tmpdir(), "handpenny-"));
 const shelf = join(away, "shelf");
 const run = async (command) => (await promisify(exec)(command, { cwd: away })).stdout;
 
@@ -25,9 +25,9 @@ try {
 
   writeFileSync(
     join(away, "use.mjs"),
-    `import { Authority, sealLimits, TESTNET } from "@handsel/sdk";
-import { decide, template } from "@handsel/agent";
-import { claude } from "@handsel/agent/claude";
+    `import { Authority, sealLimits, TESTNET } from "@handpenny/sdk";
+import { decide, template } from "@handpenny/agent";
+import { claude } from "@handpenny/agent/claude";
 const { secret } = sealLimits("buy", { price: 1500, deposit: 40, days: 30 });
 const authority = Authority.grant(secret, { price: 1200, deposit: 20, days: 14 });
 if (!authority.covers({ price: 1200, deposit: 20, days: 14 })) throw new Error("no");
@@ -36,9 +36,9 @@ console.log("loaded", template.name, TESTNET.contract);
 `,
   );
   console.log((await run("node use.mjs")).trim());
-  const help = await run("npm exec -- handsel --help");
-  if (!help.includes("handsel demo")) throw new Error("the command does not start");
-  console.log("the handsel command starts");
+  const help = await run("npm exec -- handpenny --help");
+  if (!help.includes("handpenny demo")) throw new Error("the command does not start");
+  console.log("the handpenny command starts");
 } finally {
   shop.close();
   rmSync(away, { recursive: true, force: true });

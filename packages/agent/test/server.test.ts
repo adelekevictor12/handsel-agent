@@ -1,6 +1,6 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { Authority, encodeAuthority, type Numbers } from "@handsel/sdk";
+import { Authority, encodeAuthority, type Numbers } from "@handpenny/sdk";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Turn } from "../src/negotiator.ts";
 import { findPartner, type SeatFile, seatFile, takeSeat } from "../src/seat.ts";
@@ -137,7 +137,7 @@ describe("a seat file", () => {
   it("can leave the key out and take it from elsewhere", async () => {
     const { chain, buyer } = table();
     const { agentKey, ...file } = fileFor(buyer);
-    await expect(takeSeat(file, chain)).rejects.toThrow("HANDSEL_AGENT_KEY");
+    await expect(takeSeat(file, chain)).rejects.toThrow("HANDPENNY_AGENT_KEY");
     expect((await takeSeat(file, chain, agentKey)).signer.address).toBe(buyer.signer.address);
   });
 

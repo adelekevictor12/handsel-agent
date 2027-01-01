@@ -1,14 +1,14 @@
-/** `handsel serve`, `handsel haggle` and `handsel mcp`: one agent, with the other side elsewhere. */
+/** `handpenny serve`, `handpenny haggle` and `handpenny mcp`: one agent, with the other side elsewhere. */
 import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import {
   decodeAuthority,
   decodeOffer,
   explorerLink,
-  Handsel,
+  Handpenny,
   type Numbers,
   TESTNET,
-} from "@handsel/sdk";
+} from "@handpenny/sdk";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { mcpServer } from "../mcp.ts";
 import { type Inside, Negotiator, type Turn } from "../negotiator.ts";
@@ -21,7 +21,7 @@ import { dim, line, strong } from "./print.ts";
 
 async function sit(path: string): Promise<OpenSeat> {
   const file: unknown = JSON.parse(await readFile(path, "utf8"));
-  return takeSeat(file, new Handsel(TESTNET), process.env.HANDSEL_AGENT_KEY);
+  return takeSeat(file, new Handpenny(TESTNET), process.env.HANDPENNY_AGENT_KEY);
 }
 
 const words = ({ mine, token }: OpenSeat, numbers: Numbers) => {

@@ -1,6 +1,6 @@
 /** Fresh, funded testnet accounts and a pair of open mandates. */
 import { Keypair } from "@stellar/stellar-sdk";
-import { Handsel, keypairSigner } from "../src/client.ts";
+import { Handpenny, keypairSigner } from "../src/client.ts";
 import type { Table } from "../src/contract.ts";
 import { Authority, sealLimits } from "../src/limits.ts";
 import { TESTNET } from "../src/network.ts";
@@ -9,7 +9,7 @@ import { hashText } from "../src/text.ts";
 /** Native XLM as a token contract on testnet. */
 export const XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 
-export const handsel = new Handsel(TESTNET);
+export const handpenny = new Handpenny(TESTNET);
 
 export const table: Table = {
   brief: hashText("40 stacking chairs, black, delivered to Yaba"),
@@ -34,15 +34,15 @@ export async function openPair({
   const seller = { owner: fresh(), agent: fresh(), ...sell };
 
   const all = [buyer.owner, buyer.agent, seller.owner, seller.agent];
-  await Promise.all(all.map((who) => handsel.fund(who.address)));
+  await Promise.all(all.map((who) => handpenny.fund(who.address)));
 
-  const clock = await handsel.clock();
+  const clock = await handpenny.clock();
   const expiresAt = clock.now + 3600;
   const agreed = arbiter ? { ...table, arbiter } : table;
   const open = ({ owner, agent, seals }: typeof buyer, side: "buy" | "sell") =>
-    handsel.open(owner, { agent: agent.address, side, table: agreed, seals, expiresAt });
+    handpenny.open(owner, { agent: agent.address, side, table: agreed, seals, expiresAt });
   const [approved, bought, sold] = await Promise.all([
-    handsel.approve(buyer.owner, XLM, 5_000_000_000n, { ...clock, expiresAt }),
+    handpenny.approve(buyer.owner, XLM, 5_000_000_000n, { ...clock, expiresAt }),
     open(buyer, "buy"),
     open(seller, "sell"),
   ]);
@@ -50,15 +50,15 @@ export async function openPair({
 
   /** The seller's agent offers this price, at 30% deposit. */
   const offerAt = async (price: number, days = 14) => {
-    const { ledger } = await handsel.clock();
+    const { ledger } = await handpenny.clock();
     const full = Authority.grant(seller.secret, seller.secret.limits);
     const terms = { ...ids, price, deposit: 30, days };
-    return handsel.offer(seller.agent, terms, full, ledger + 200);
+    return handpenny.offer(seller.agent, terms, full, ledger + 200);
   };
   /** The buyer's agent takes that offer. Returns the number of the bargain. */
   const strikeAt = async (price: number, days?: number) => {
     const granted = Authority.grant(buyer.secret, buyer.secret.limits);
-    return (await handsel.strike(buyer.agent, await offerAt(price, days), granted)).id;
+    return (await handpenny.strike(buyer.agent, await offerAt(price, days), granted)).id;
   };
   const costs = { approve: approved.fee, open: bought.fee };
   return { buyer, seller, ids, offerAt, strikeAt, costs };

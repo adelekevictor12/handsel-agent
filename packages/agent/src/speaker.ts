@@ -3,7 +3,7 @@
  * says it in words. It can be a language model, because nothing it is told is
  * secret and nothing it picks can cost the owner more.
  */
-import { formatAmount, type Numbers, type Side, type TokenInfo } from "@handsel/sdk";
+import { formatAmount, type Numbers, type Side, type TokenInfo } from "@handpenny/sdk";
 
 /** An offer the way a person would say it. */
 export interface Spoken {

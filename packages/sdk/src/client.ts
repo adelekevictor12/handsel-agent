@@ -125,7 +125,7 @@ async function patiently<T>(ask: () => Promise<T>): Promise<T> {
   }
 }
 
-export class Handsel {
+export class Handpenny {
   readonly network: Network;
   readonly rpc: rpc.Server;
   readonly #tokens = new Map<string, Promise<TokenInfo>>();
@@ -542,7 +542,7 @@ export class Handsel {
 type StorageKind = "Mandate" | "Bargain";
 
 interface Call {
-  /** Defaults to the Handsel contract. */
+  /** Defaults to the Handpenny contract. */
   contract?: string;
   method: string;
   args: xdr.ScVal[];

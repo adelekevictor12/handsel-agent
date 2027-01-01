@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: {
     // Tests read the SDK from source, so they never need a build first.
     alias: {
-      "@handsel/sdk": fileURLToPath(new URL("./packages/sdk/src/index.ts", import.meta.url)),
+      "@handpenny/sdk": fileURLToPath(new URL("./packages/sdk/src/index.ts", import.meta.url)),
     },
   },
   test: {

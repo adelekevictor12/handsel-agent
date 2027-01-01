@@ -1,18 +1,18 @@
-/** `handsel demo`: two agents haggle over 40 chairs on testnet and strike a real bargain. */
-import { explorerLink, Handsel, hashText, TESTNET } from "@handsel/sdk";
+/** `handpenny demo`: two agents haggle over 40 chairs on testnet and strike a real bargain. */
+import { explorerLink, Handpenny, hashText, TESTNET } from "@handpenny/sdk";
 import { CHAIRS, setTable } from "../demo.ts";
 import { haggle } from "../haggle.ts";
 import { inWords, type Speaker } from "../speaker.ts";
 import { dim, line, strong } from "./print.ts";
 
 export async function demo(speaker: Speaker): Promise<void> {
-  const handsel = new Handsel(TESTNET);
+  const handpenny = new Handpenny(TESTNET);
   const scenario = CHAIRS;
   line(strong("Two agents, 40 chairs, one sealed limit each."));
   line(dim(`Both speak with ${speaker.name}. Money and accounts are on Stellar testnet.`));
   line();
 
-  const table = await setTable(handsel, scenario, {
+  const table = await setTable(handpenny, scenario, {
     buyerSpeaker: speaker,
     sellerSpeaker: speaker,
     onProgress(progress) {
@@ -46,8 +46,8 @@ export async function demo(speaker: Speaker): Promise<void> {
     line(strong(`Bargain ${id} struck.`));
     line(`  ${explorerLink(TESTNET, "tx", hash)}`);
     line("The seller delivers and the buyer accepts ...");
-    await handsel.deliver(table.seller.owner, id, hashText("Waybill 118, signed at the hall"));
-    const { hash: paid } = await handsel.accept(table.buyer.owner, id);
+    await handpenny.deliver(table.seller.owner, id, hashText("Waybill 118, signed at the hall"));
+    const { hash: paid } = await handpenny.accept(table.buyer.owner, id);
     line(strong("Paid in full."));
     line(`  ${explorerLink(TESTNET, "tx", paid)}`);
     return;

@@ -6,13 +6,13 @@ import {
   checkOffer,
   decodeOffer,
   encodeOffer,
-  type Handsel,
+  type Handpenny,
   type Mandate,
   type Numbers,
   type Offer,
   type Side,
   type TokenInfo,
-} from "@handsel/sdk";
+} from "@handpenny/sdk";
 import { type Checked, check, clean } from "./guard.ts";
 import type { AskOwner } from "./owner.ts";
 import { inWords, type Line, type Situation, type Speaker, say } from "./speaker.ts";
@@ -57,7 +57,7 @@ export interface Step {
 }
 
 /** The parts of the client an agent uses. */
-export type Chain = Pick<Handsel, "network" | "clock" | "offer" | "strike">;
+export type Chain = Pick<Handpenny, "network" | "clock" | "offer" | "strike">;
 
 export interface Seat {
   chain: Chain;

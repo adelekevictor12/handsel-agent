@@ -10,7 +10,7 @@
  * on-chain, which nobody but the owner can arrange.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { decodeAuthority, type Mandate } from "@handsel/sdk";
+import { decodeAuthority, type Mandate } from "@handpenny/sdk";
 import { z } from "zod";
 import { type Inside, Negotiator, offerIn, type Turn } from "./negotiator.ts";
 import { findPartner, type OpenSeat } from "./seat.ts";
@@ -110,7 +110,7 @@ export function haggleServer({ seat, speaker, onStep, onError }: ServerOptions):
       case "GET /": {
         const { name, contract } = chain.network;
         return {
-          handsel: 1,
+          handpenny: 1,
           network: name,
           contract,
           mandate: mine.id,

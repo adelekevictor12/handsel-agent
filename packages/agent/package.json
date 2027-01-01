@@ -1,12 +1,12 @@
 {
-  "name": "@handsel/agent",
+  "name": "@handpenny/agent",
   "version": "0.1.0",
   "description": "An AI agent that haggles inside limits its owner sealed on Stellar.",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/adelekevictor12/handsel-agent.git",
+    "url": "git+https://github.com/adelekevictor12/handpenny-agent.git",
     "directory": "packages/agent"
   },
   "files": [
@@ -15,7 +15,7 @@
   ],
   "sideEffects": false,
   "bin": {
-    "handsel": "./dist/cli/main.js"
+    "handpenny": "./dist/cli/main.js"
   },
   "exports": {
     ".": {
@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
-    "@handsel/sdk": "0.1.0",
+    "@handpenny/sdk": "0.1.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@stellar/stellar-sdk": "^17.5.0",
     "zod": "^4.6.7"

@@ -14,7 +14,7 @@ import {
   type Numbers,
   type Offer,
   parseAmount,
-} from "@handsel/sdk";
+} from "@handpenny/sdk";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { OFFER_LIFE, type Turn } from "./negotiator.ts";
@@ -41,7 +41,7 @@ export function mcpServer(seat: OpenSeat): McpServer {
   let theirs: Numbers | undefined;
 
   const server = new McpServer(
-    { name: "handsel", version: "0.1.0" },
+    { name: "handpenny", version: "0.1.0" },
     { instructions: INSTRUCTIONS },
   );
   const words = (numbers: Numbers) => inWords(numbers, mine.table.step, token);
@@ -174,7 +174,7 @@ export function mcpServer(seat: OpenSeat): McpServer {
     "talk_to_agent",
     {
       description:
-        "Send words, and usually a signed offer, to another Handsel agent at a URL. Returns what it said. Leave out the words to find out who is there.",
+        "Send words, and usually a signed offer, to another Handpenny agent at a URL. Returns what it said. Leave out the words to find out who is there.",
       inputSchema: {
         url: z.url().describe("Where the other agent stands"),
         words: z.string().max(2000).optional(),

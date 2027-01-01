@@ -16,7 +16,7 @@ import {
   TESTNET,
   type Terms,
   type TokenInfo,
-} from "@handsel/sdk";
+} from "@handpenny/sdk";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Negotiator, type Seat } from "../src/negotiator.ts";
 import { inStages } from "../src/owner.ts";

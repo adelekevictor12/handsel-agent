@@ -5,15 +5,15 @@ import { type Speaker, template } from "../speaker.ts";
 import { sendAuthority } from "../wire.ts";
 import { line } from "./print.ts";
 
-const HELP = `handsel: an agent that haggles inside limits its owner sealed on Stellar
+const HELP = `handpenny: an agent that haggles inside limits its owner sealed on Stellar
 
-  handsel demo                     two agents haggle and strike a real bargain on testnet
-  handsel seats [dir]              make two testnet owners and write a seat file for each agent
-  handsel serve --seat <file>      put an agent at a URL (--port, default 8787)
-  handsel haggle <url> --seat <file>
+  handpenny demo                     two agents haggle and strike a real bargain on testnet
+  handpenny seats [dir]              make two testnet owners and write a seat file for each agent
+  handpenny serve --seat <file>      put an agent at a URL (--port, default 8787)
+  handpenny haggle <url> --seat <file>
                                    send an agent to haggle with the one at a URL
-  handsel mcp --seat <file>        give your own assistant the seat, over MCP
-  handsel raise <url> <code>       send an agent more authority from its owner
+  handpenny mcp --seat <file>        give your own assistant the seat, over MCP
+  handpenny raise <url> <code>       send an agent more authority from its owner
 
 Who does the talking, for demo, serve and haggle:
   --speaker template               plain sentences, no model (default)
@@ -21,13 +21,13 @@ Who does the talking, for demo, serve and haggle:
   --speaker <model> --url <url>    any OpenAI-style server, for example
                                    --speaker qwen2.5:7b --url http://localhost:11434/v1
 
-A seat file without an agentKey takes the key from HANDSEL_AGENT_KEY.`;
+A seat file without an agentKey takes the key from HANDPENNY_AGENT_KEY.`;
 
 async function pickSpeaker(name: string, url: string | undefined): Promise<Speaker> {
   if (name === "template") return template;
   if (name === "claude") return (await import("../claude.ts")).claude();
   if (!url) throw new Error(`--speaker ${name} also needs --url`);
-  return chat({ baseUrl: url, model: name, apiKey: process.env.HANDSEL_MODEL_KEY });
+  return chat({ baseUrl: url, model: name, apiKey: process.env.HANDPENNY_MODEL_KEY });
 }
 
 /** Something the command cannot do without. */
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
     case "demo":
       return (await import("./demo.ts")).demo(await speaker());
     case "seats":
-      return (await import("./seats.ts")).seats(first ?? ".handsel");
+      return (await import("./seats.ts")).seats(first ?? ".handpenny");
     case "serve":
       return (await import("./haggle.ts")).serve(seat(), Number(values.port), await speaker());
     case "haggle":

@@ -10,7 +10,7 @@
  * The falling goal is the time-dependent tactic of Faratin, Sierra and Jennings,
  * "Negotiation decision functions for autonomous agents" (1998).
  */
-import { type Field, MAX, type Numbers, type Side, steps } from "@handsel/sdk";
+import { type Field, MAX, type Numbers, type Side, steps } from "@handpenny/sdk";
 
 /** How an owner wants their agent to bargain. None of this goes on-chain. */
 export interface Plan {
