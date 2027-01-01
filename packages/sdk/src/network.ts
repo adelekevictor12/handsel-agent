@@ -16,7 +16,7 @@ export const TESTNET: Network = {
   name: "testnet",
   passphrase: Networks.TESTNET,
   rpcUrl: "https://soroban-testnet.stellar.org",
-  contract: "CCAY5FNG3NBENBFVAEVREPB5PFPHBANQFKIYLAZYQXIZALBBHPHTDV66",
+  contract: "CCSCUVQEPUNKKOGD7CQ4FZY7WLVAZZBL7CDADJMDEHTH4DPRPIQ2WG3Y",
   explorer: "https://stellar.expert/explorer/testnet",
 };
 

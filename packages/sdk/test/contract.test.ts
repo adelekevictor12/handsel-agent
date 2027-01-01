@@ -116,7 +116,7 @@ describe("sameTable", () => {
     expect(sameTable(table, { ...table, brief: new Uint8Array(table.brief) })).toBe(true);
     const changes = [
       { brief: hashText("other goods") },
-      { token: "CCAY5FNG3NBENBFVAEVREPB5PFPHBANQFKIYLAZYQXIZALBBHPHTDV66" },
+      { token: "CCSCUVQEPUNKKOGD7CQ4FZY7WLVAZZBL7CDADJMDEHTH4DPRPIQ2WG3Y" },
       { step: table.step + 1n },
       { inspectSecs: 60 },
       { arbiter: Keypair.random().publicKey() },
