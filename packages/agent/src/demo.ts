@@ -1,0 +1,172 @@
+/**
+ * Sets a table on testnet: two owners, two agents, sealed limits, real accounts.
+ * The command line demo and the web app both start here.
+ */
+import {
+  type AuthSigner,
+  type Handsel,
+  hashText,
+  keypairSigner,
+  type Mandate,
+  type Numbers,
+  type OwnerSecret,
+  type Side,
+  sealLimits,
+  type TokenInfo,
+} from "@handsel/sdk";
+import { Keypair } from "@stellar/stellar-sdk";
+import { Negotiator } from "./negotiator.ts";
+import { type AskOwner, inStages } from "./owner.ts";
+import type { Speaker } from "./speaker.ts";
+import type { Plan } from "./strategy.ts";
+
+/** Native XLM as a token contract on testnet. */
+export const TESTNET_XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
+
+export interface Party {
+  /** Sealed on-chain. Only the owner ever sees these. */
+  limits: Numbers;
+  plan: Plan;
+}
+
+export interface Scenario {
+  name: string;
+  brief: string;
+  token: string;
+  /** Token units per price step. */
+  step: bigint;
+  inspectSecs: number;
+  buyer: Party;
+  seller: Party;
+}
+
+/** Prices are in tenths of an XLM, so 1,500 steps is 150 XLM. */
+export const CHAIRS: Scenario = {
+  name: "40 chairs",
+  brief:
+    "40 stacking chairs, black, steel frame, new. Delivered to the community hall in Yaba, Lagos.",
+  token: TESTNET_XLM,
+  step: 1_000_000n,
+  inspectSecs: 60,
+  buyer: {
+    limits: { price: 1500, deposit: 40, days: 30 },
+    plan: {
+      hope: { price: 1000, deposit: 10, days: 7 },
+      care: { price: 3, deposit: 2, days: 1 },
+      rounds: 7,
+      pace: "steady",
+    },
+  },
+  seller: {
+    limits: { price: 1200, deposit: 20, days: 7 },
+    plan: {
+      hope: { price: 1700, deposit: 60, days: 30 },
+      care: { price: 2, deposit: 3, days: 1 },
+      rounds: 7,
+      pace: "steady",
+    },
+  },
+};
+
+/** One side of the table, with everything its owner knows. */
+export interface Owner {
+  side: Side;
+  owner: AuthSigner;
+  agent: AuthSigner;
+  secret: OwnerSecret;
+  mandate: Mandate;
+}
+
+export interface DemoTable {
+  buyer: Owner;
+  seller: Owner;
+  token: TokenInfo;
+  /** Sit both agents down. Call once. */
+  agents(): { buy: Negotiator; sell: Negotiator };
+}
+
+export type Progress =
+  { step: "accounts" } | { step: "mandates" } | { step: "ready"; buy: number; sell: number };
+
+export interface DemoOptions {
+  buyerSpeaker: Speaker;
+  sellerSpeaker: Speaker;
+  onProgress?: (progress: Progress) => void;
+  /** Put a person in charge of an owner's answer. By default limits are released in stages. */
+  askBuyer?: AskOwner;
+  askSeller?: AskOwner;
+}
+
+/** How long the demo's mandates last. */
+const HOUR = 3600;
+
+export async function setTable(
+  handsel: Handsel,
+  scenario: Scenario,
+  options: DemoOptions,
+): Promise<DemoTable> {
+  const { onProgress } = options;
+  const fresh = () => keypairSigner(Keypair.random());
+  const people = {
+    buy: { owner: fresh(), agent: fresh(), ...sealLimits("buy", scenario.buyer.limits) },
+    sell: { owner: fresh(), agent: fresh(), ...sealLimits("sell", scenario.seller.limits) },
+  };
+
+  onProgress?.({ step: "accounts" });
+  const accounts = [people.buy, people.sell].flatMap(({ owner, agent }) => [owner, agent]);
+  const [token] = await Promise.all([
+    handsel.token(scenario.token),
+    ...accounts.map(({ address }) => handsel.fund(address)),
+  ]);
+
+  onProgress?.({ step: "mandates" });
+  const clock = await handsel.clock();
+  const expiresAt = clock.now + HOUR;
+  const table = {
+    brief: hashText(scenario.brief),
+    token: scenario.token,
+    step: scenario.step,
+    inspectSecs: scenario.inspectSecs,
+  };
+  const open = async (side: Side) => {
+    const { owner, agent, seals } = people[side];
+    return handsel.open(owner, { agent: agent.address, side, table, seals, expiresAt });
+  };
+  // Approve a round number well above the limit, so the allowance gives no hint of it.
+  const allowance = scenario.step * 10_000n;
+  const [, bought, sold] = await Promise.all([
+    handsel.approve(people.buy.owner, scenario.token, allowance, { ...clock, expiresAt }),
+    open("buy"),
+    open("sell"),
+  ]);
+  const [buy, sell] = await handsel.mandates([bought.id, sold.id]);
+  if (!buy || !sell) throw new Error("the mandates did not appear on-chain");
+  onProgress?.({ step: "ready", buy: buy.id, sell: sell.id });
+
+  const buyer: Owner = { side: "buy", mandate: buy, ...people.buy };
+  const seller: Owner = { side: "sell", mandate: sell, ...people.sell };
+  const sit = (me: Owner, them: Owner, party: Party, speaker: Speaker, askMe?: AskOwner) => {
+    const { first, ask } = inStages(me.secret, party.plan.hope);
+    return new Negotiator({
+      chain: handsel,
+      signer: me.agent,
+      mine: me.mandate,
+      theirs: them.mandate,
+      authority: first,
+      askOwner: askMe ?? ask,
+      plan: party.plan,
+      speaker,
+      token,
+      brief: scenario.brief,
+    });
+  };
+  return {
+    buyer,
+    seller,
+    token,
+    agents: () => ({
+      buy: sit(buyer, seller, scenario.buyer, options.buyerSpeaker, options.askBuyer),
+      sell: sit(seller, buyer, scenario.seller, options.sellerSpeaker, options.askSeller),
+    }),
+  };
+}
