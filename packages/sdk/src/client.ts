@@ -345,17 +345,18 @@ export class Handpenny {
    * `Refused` with the transaction's hash, and costs the taker the fee.
    *
    * A transaction declares what it is going to touch, and the network only works
-   * that out for calls that succeed. This borrows the list from `like`, an offer
-   * between the same two mandates that the contract would take.
+   * that out for calls that succeed. This borrows the list from `like`, a strike
+   * between the same two mandates that the contract would allow.
    */
   async strikeAnyway(
     taker: Signer,
     offer: Offer,
     authority: Authority,
-    like: Offer,
+    like: { offer: Offer; authority: Authority },
   ): Promise<Receipt & { id: number }> {
     const call = this.#strikeCall(offer, authority);
-    return withId(await this.#send(taker, { ...call, like: this.#strikeCall(like, authority) }));
+    const model = this.#strikeCall(like.offer, like.authority);
+    return withId(await this.#send(taker, { ...call, like: model }));
   }
 
   /**
