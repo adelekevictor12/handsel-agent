@@ -31,7 +31,7 @@ npx --yes --package=https://github.com/adelekevictor12/handpenny-agent/releases/
 ```
 
 ```text
-Mandate 42 may buy. Mandate 40 may sell.
+Mandate 99 may buy. Mandate 98 may sell.
   buyer's secret limit:  150 XLM, 40% up front, 30 days
   seller's secret limit: 120 XLM, 20% up front, 7 days
 
@@ -43,10 +43,10 @@ Seller  I can come down to 130 XLM, take 55% up front and deliver within 21 days
 Buyer   I can go up to 123.9 XLM and pay 40% up front. Delivery stays at 20 days.
 Seller  Agreed: 123.9 XLM, with 40% up front and delivery within 20 days. It is signed.
 
-Bargain 11 struck.
+Bargain 36 struck.
 ```
 
-That is [this transaction](https://stellar.expert/explorer/testnet/tx/2c36f4c56f95d4feeb4303908bf43fd6e3570e3cd8289e5363fdd1e6d6e0203a).
+That is [this transaction](https://stellar.expert/explorer/testnet/tx/e2fa667faf1279ae643cb945c5b84c728d43d1040702075dab3f2546dee1f0be).
 
 ## How the agent works
 

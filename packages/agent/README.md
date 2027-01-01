@@ -28,7 +28,7 @@ Buyer   I can go up to 123.9 XLM and pay 40% up front. Delivery stays at 20 days
         (asked its owner for more room, and got it)
 Seller  Agreed: 123.9 XLM, with 40% up front and delivery within 20 days. It is signed.
 
-Bargain 11 struck.
+Bargain 36 struck.
 ```
 
 ## Commands
