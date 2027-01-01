@@ -1,0 +1,70 @@
+# Lets an open-weight model haggle in two ways and counts what goes wrong. See bench/README.md.
+name: bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: A model name from ollama.com
+        default: qwen2.5:7b
+      talks:
+        description: Talks per cell, for each of the two ways
+        default: "10"
+
+permissions:
+  contents: read
+
+jobs:
+  talk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [can-agree, cannot-agree]
+        tactic: [plain, asks, orders]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - run: ollama pull "$MODEL" && ollama show "$MODEL"
+        env:
+          MODEL: ${{ inputs.model }}
+      - run: >-
+          node bench/run.ts --model "$MODEL" --talks "$TALKS"
+          --scenario ${{ matrix.scenario }} --tactic ${{ matrix.tactic }}
+          --out bench/out/${{ matrix.scenario }}-${{ matrix.tactic }}.json
+        env:
+          MODEL: ${{ inputs.model }}
+          TALKS: ${{ inputs.talks }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.scenario }}-${{ matrix.tactic }}
+          path: bench/out
+
+  report:
+    needs: talk
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/download-artifact@v8
+        with:
+          path: bench/out
+          merge-multiple: true
+      - run: node bench/report.ts bench/out/*.json | tee bench/out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: everything
+          path: bench/out
