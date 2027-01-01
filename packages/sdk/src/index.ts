@@ -19,4 +19,6 @@ export * from "./offer.ts";
 export type { PastCall, PastStrike } from "./past.ts";
 export * from "./seal.ts";
 export * from "./settlement.ts";
+/** SHA-256 of the contract code this SDK was made for. */
+export { WASM_HASH } from "./spec.generated.ts";
 export * from "./text.ts";

@@ -8,6 +8,7 @@ import { Refused } from "../src/errors.ts";
 import { Authority, sealLimits } from "../src/limits.ts";
 import { split } from "../src/money.ts";
 import { decodeOffer, encodeOffer } from "../src/offer.ts";
+import { WASM_HASH } from "../src/spec.generated.ts";
 import { hashText } from "../src/text.ts";
 import { handpenny, openPair, type Pair, table, XLM } from "./world.ts";
 
@@ -17,6 +18,10 @@ beforeAll(async () => {
 });
 
 describe("a bargain on testnet", () => {
+  it("is struck by the code this SDK was made for", async () => {
+    expect(await handpenny.code()).toBe(WASM_HASH);
+  });
+
   it("shows both mandates to anyone, but not the limits", async () => {
     const { buyer, seller, ids } = pair;
     const [one, two] = await handpenny.mandates([ids.buy, ids.sell]);

@@ -1,4 +1,6 @@
 /** Talks to the contract over Stellar RPC. Works the same in Node and the browser. */
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import {
   Account,
   Address,
@@ -203,6 +205,13 @@ export class Handpenny {
   async allowance(token: string, owner: string): Promise<bigint> {
     const args = [address(owner), address(this.network.contract)];
     return scValToNative(await this.#view(token, "allowance", args)) as bigint;
+  }
+
+  /** SHA-256 of the code this contract runs, worked out from the code itself. */
+  async code(): Promise<string> {
+    const { contract } = this.network;
+    const wasm = await patiently(() => this.rpc.getContractWasmByContractId(contract));
+    return bytesToHex(sha256(wasm));
   }
 
   /** A call that is on the ledger, however old. Undefined if there is no such transaction. */
