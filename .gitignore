@@ -6,3 +6,4 @@ dist
 .handpenny
 coverage
 bench/out
+handpenny-receipt.json

@@ -7,7 +7,8 @@ import { line } from "./print.ts";
 
 const HELP = `handpenny: an agent that haggles inside limits its owner sealed on Stellar
 
-  handpenny demo                     two agents haggle and strike a real bargain on testnet
+  handpenny demo                     two agents haggle and strike a real bargain on testnet,
+                                   and a thief is turned away. Takes about a minute
   handpenny seats [dir]              make two testnet owners and write a seat file for each agent
   handpenny serve --seat <file>      put an agent at a URL (--port, default 8787)
   handpenny haggle <url> --seat <file>
@@ -21,6 +22,7 @@ Who does the talking, for demo, serve and haggle:
   --speaker <model> --url <url>    any OpenAI-style server, for example
                                    --speaker qwen2.5:7b --url http://localhost:11434/v1
 
+A demo writes its transactions to handpenny-receipt.json, or to --receipt <file>.
 A seat file without an agentKey takes the key from HANDPENNY_AGENT_KEY.`;
 
 async function pickSpeaker(name: string, url: string | undefined): Promise<Speaker> {
@@ -44,6 +46,7 @@ async function main(): Promise<void> {
       port: { type: "string", default: "8787" },
       speaker: { type: "string", default: "template" },
       url: { type: "string" },
+      receipt: { type: "string", default: "handpenny-receipt.json" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -53,7 +56,7 @@ async function main(): Promise<void> {
   const speaker = () => pickSpeaker(values.speaker, values.url);
   switch (command) {
     case "demo":
-      return (await import("./demo.ts")).demo(await speaker());
+      return (await import("./demo.ts")).demo(await speaker(), values.receipt);
     case "seats":
       return (await import("./seats.ts")).seats(first ?? ".handpenny");
     case "serve":
