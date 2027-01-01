@@ -9,7 +9,7 @@ in the browser and in Node 22.18 or later.
 It is not on npm yet. Install it from a release:
 
 ```sh
-npm install https://github.com/handpenny/handpenny-agent/releases/download/v0.1.1/handpenny-sdk-0.1.1.tgz
+npm install https://github.com/handpenny/handpenny-agent/releases/download/v0.2.0/handpenny-sdk-0.2.0.tgz
 ```
 
 ## A whole bargain
@@ -91,9 +91,14 @@ console.log(`Bargain ${id}: ${explorerLink(TESTNET, "tx", hash)}`);
 | `Authority` | How far an agent may go today. `grant` on the owner's side, `receive`, `covers`, `slipsFor` and `raise` on the agent's |
 | `encodeAuthority`, `decodeAuthority` | An authority as one line of text, for pasting |
 | `encodeOffer`, `decodeOffer`, `checkOffer` | A signed offer as one line of text, and every check that can be made without the network |
-| `Handpenny` | The contract. Owners use `open`, `approve`, `revoke`, `deliver`, `accept`, `object`, `claim`, `reclaim`, `proposeSplit` and `settle`. Agents use `offer`, `check`, `rehearse` and `strike`. Anyone can use `mandate`, `bargain`, `counts` and `clock` |
+| `Handpenny` | The contract. Owners use `open`, `approve`, `revoke`, `deliver`, `accept`, `object`, `claim`, `reclaim`, `proposeSplit` and `settle`. Agents use `offer`, `check`, `rehearse` and `strike`. Anyone can use `mandate`, `bargain`, `counts`, `clock`, `past` and `code` |
 | `Refused`, `TxFailed`, `errorTable` | What went wrong, in one sentence. `Refused` is the contract saying no and has its error code |
 | `hashText`, `parseAmount`, `formatAmount`, `split` | The same hashing and rounding the contract uses |
+
+`past` reads any earlier call back from the ledger, with the terms, the slips and
+who signed them, so a bargain can be checked long after it was struck.
+`strikeAnyway` sends a strike that the contract will refuse, to leave the refusal
+on the ledger as evidence.
 
 Three things to know:
 

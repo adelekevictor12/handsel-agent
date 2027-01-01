@@ -24,29 +24,36 @@ The owner's limits are sealed in a [Stellar contract](https://github.com/handpen
 
 ## See it work
 
-Two agents, four testnet accounts and a real bargain, in about half a minute. Needs Node 22.18 or later, and no keys.
+One command plays the whole story on testnet in about a minute. It needs Node 22.18 or later, and no keys.
 
 ```sh
-npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.1.1/handpenny-agent-0.1.1.tgz handpenny demo
+npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.2.0/handpenny-agent-0.2.0.tgz handpenny demo
 ```
 
 ```text
-Mandate 99 may buy. Mandate 98 may sell.
-  buyer's secret limit:  150 XLM, 40% up front, 30 days
-  seller's secret limit: 120 XLM, 20% up front, 7 days
+2. Each owner seals a limit
+       buyer:  at most 150 XLM, 40% up front, 30 days
+       seller: at least 120 XLM, 20% up front, 7 days
 
-Buyer   Hello. I can pay 100 XLM, with 10% up front and delivery within 7 days.
-Seller  Hello. I can supply this for 170 XLM, with 60% up front and delivery within 30 days.
-...
-Seller  I can come down to 130 XLM, take 55% up front and deliver within 21 days.
-        (asked its owner for more room, and got it)
-Buyer   I can go up to 123.9 XLM and pay 40% up front. Delivery stays at 20 days.
-Seller  Agreed: 123.9 XLM, with 40% up front and delivery within 20 days. It is signed.
+3. A thief takes the buyer's agent
+       They have its secret key, and every proof of authority its owner could hand out.
+       They sign an offer of 175 XLM. The seller's agent would love to take it ...
+   ok  The contract refused, with error 20, BuyerPrice: "Nothing proves that the buyer would pay this price."
 
-Bargain 36 struck.
+4. The two agents haggle
+   Buyer   Hello. I can pay 100 XLM, with 10% up front and delivery within 7 days.
+   Seller  Hello. I can supply this for 170 XLM, with 60% up front and delivery within 30 days.
+   ...
+   Buyer   I can go up to 123.9 XLM and pay 40% up front. Delivery stays at 20 days.
+   Seller  Agreed: 123.9 XLM, with 40% up front and delivery within 20 days. It is signed.
+
+5. They strike
+   ok  Bargain 161: 123.9 XLM for 40 chairs
 ```
 
-That is [this transaction](https://stellar.expert/explorer/testnet/tx/e2fa667faf1279ae643cb945c5b84c728d43d1040702075dab3f2546dee1f0be).
+That run is on the ledger: [the theft that failed](https://stellar.expert/explorer/testnet/tx/c98eaae0108e768ecdfe006e020a8bb4aaa4c2a46190f2041047c2bf2e63a90c), [the strike](https://stellar.expert/explorer/testnet/tx/81e97840ac7d3a0a7ec3a4e943f84f71fe5543ca3b8bca91d52403043bc03388) and [the last payment](https://stellar.expert/explorer/testnet/tx/dfcb5b338cde4c969439433e48a7e90bd2476d7cc047d82fb8a33aabc10778fa). A second order follows, where the goods are bad and the owners split the money.
+
+Every run writes a receipt. `handpenny verify` checks it against the ledger: the contract's code, both seals, both signatures, every slip, and where the money went.
 
 ## How the agent works
 

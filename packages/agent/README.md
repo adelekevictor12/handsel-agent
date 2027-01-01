@@ -7,35 +7,45 @@ anything past them.
 
 ## Try it
 
-Two agents, four testnet accounts and a real bargain, in about half a minute.
-Needs Node 22.18 or later, and no keys.
+Two agents haggle on testnet and strike a real bargain, after a thief with the
+buyer agent's key has been turned away. It takes about a minute, and needs Node
+22.18 or later and no keys.
 
 ```sh
-npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.1.1/handpenny-agent-0.1.1.tgz handpenny demo
+npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.2.0/handpenny-agent-0.2.0.tgz handpenny demo
 ```
 
 ```text
-Buyer   Hello. I can pay 100 XLM, with 10% up front and delivery within 7 days.
-        signed offer: 100 XLM, 10% up front, 7 days
-Seller  Hello. I can supply this for 170 XLM, with 60% up front and delivery within 30 days.
-        signed offer: 170 XLM, 60% up front, 30 days
-...
-Seller  I can come down to 130 XLM, take 55% up front and deliver within 21 days.
-        signed offer: 130 XLM, 55% up front, 21 days
-        (asked its owner for more room, and got it)
-Buyer   I can go up to 123.9 XLM and pay 40% up front. Delivery stays at 20 days.
-        signed offer: 123.9 XLM, 40% up front, 20 days
-        (asked its owner for more room, and got it)
-Seller  Agreed: 123.9 XLM, with 40% up front and delivery within 20 days. It is signed.
+3. A thief takes the buyer's agent
+       They have its secret key, and every proof of authority its owner could hand out.
+       They sign an offer of 175 XLM. The seller's agent would love to take it ...
+   ok  The contract refused, with error 20, BuyerPrice: "Nothing proves that the buyer would pay this price."
 
-Bargain 36 struck.
+4. The two agents haggle
+   Buyer   Hello. I can pay 100 XLM, with 10% up front and delivery within 7 days.
+           signed offer: 100 XLM, 10% up front, 7 days
+   Seller  Hello. I can supply this for 170 XLM, with 60% up front and delivery within 30 days.
+           signed offer: 170 XLM, 60% up front, 30 days
+   ...
+   Buyer   I can go up to 123.9 XLM and pay 40% up front. Delivery stays at 20 days.
+           signed offer: 123.9 XLM, 40% up front, 20 days
+           (asked its owner for more room, and got it)
+   Seller  Agreed: 123.9 XLM, with 40% up front and delivery within 20 days. It is signed.
+
+5. They strike
+   ok  Bargain 161: 123.9 XLM for 40 chairs
 ```
+
+It writes every transaction to `handpenny-receipt.json`, with both owners' secrets
+so that the seals can be opened. `handpenny verify` checks all of it against the
+ledger and takes a few seconds.
 
 ## Commands
 
 | | |
 |---|---|
-| `handpenny demo` | Two agents haggle and strike a bargain on testnet |
+| `handpenny demo [--receipt <file>]` | Play the whole story on testnet |
+| `handpenny verify [receipt]` | Check a demo against the ledger |
 | `handpenny seats [dir]` | Make two testnet owners, and a seat file for each one's agent |
 | `handpenny serve --seat <file> [--port 8787]` | Put an agent at a URL |
 | `handpenny haggle <url> --seat <file>` | Send an agent to haggle with the one at a URL |
@@ -90,7 +100,7 @@ choose the numbers, and it can still only sign what today's authority covers.
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/handpenny/handpenny-agent/releases/download/v0.1.1/handpenny-agent-0.1.1.tgz",
+        "--package=https://github.com/handpenny/handpenny-agent/releases/download/v0.2.0/handpenny-agent-0.2.0.tgz",
         "handpenny", "mcp", "--seat", "/full/path/to/buyer.json"
       ]
     }
