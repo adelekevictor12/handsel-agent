@@ -30,3 +30,6 @@ jobs:
       - run: npm ci
       - run: npm run test:live
       - run: npm run demo
+      # The code shown in the READMEs.
+      - run: node packages/sdk/examples/by-hand.mjs
+      - run: node packages/agent/examples/own-speaker.mjs
