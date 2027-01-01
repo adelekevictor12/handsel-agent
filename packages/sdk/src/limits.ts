@@ -4,6 +4,7 @@
  * `Authority`, so it cannot give away a limit it was never told.
  */
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { fromBase64Url, toBase64Url } from "./base64.ts";
 import { holds, MAX, SEAL_BYTES, type Side, seal, slip, steps, weaken } from "./seal.ts";
 
 /** What two agents haggle over. */
@@ -161,6 +162,54 @@ export class Authority {
       },
     };
   }
+}
+
+/** First byte of an encoded authority. Offers use 1 and splits use 2. */
+const VERSION = 3;
+const CODE_BYTES = 7 + 3 * SEAL_BYTES;
+const CODE_ORDER: readonly Field[] = ["price", "deposit", "days"];
+
+/**
+ * An authority as one short line of text, for pasting into a chat with an agent.
+ * It needs no signature: anyone can carry it, but only the owner could make it.
+ */
+export function encodeAuthority(authority: Authority): string {
+  const { side, numbers, slips } = authority.toJSON();
+  const bytes = new Uint8Array(CODE_BYTES);
+  const view = new DataView(bytes.buffer);
+  bytes[0] = VERSION;
+  bytes[1] = side === "buy" ? 0 : 1;
+  view.setUint16(2, numbers.price);
+  bytes[4] = numbers.deposit;
+  view.setUint16(5, numbers.days);
+  CODE_ORDER.forEach((f, i) => {
+    bytes.set(hexToBytes(slips[f]), 7 + i * SEAL_BYTES);
+  });
+  return toBase64Url(bytes);
+}
+
+/** Read a pasted authority and check it against the seals on-chain. */
+export function decodeAuthority(text: string, seals: Seals): Authority {
+  let bytes: Uint8Array;
+  try {
+    bytes = fromBase64Url(text.trim());
+  } catch {
+    throw new Error("that is not an authority code");
+  }
+  if (bytes.length !== CODE_BYTES || bytes[0] !== VERSION || (bytes[1] ?? 2) > 1) {
+    throw new Error("that is not an authority code");
+  }
+  const view = new DataView(bytes.buffer);
+  const slip = (i: number) =>
+    bytesToHex(bytes.subarray(7 + i * SEAL_BYTES, 7 + (i + 1) * SEAL_BYTES));
+  return Authority.receive(
+    {
+      side: bytes[1] === 0 ? "buy" : "sell",
+      numbers: { price: view.getUint16(2), deposit: view.getUint8(4), days: view.getUint16(5) },
+      slips: { price: slip(0), deposit: slip(1), days: slip(2) },
+    },
+    seals,
+  );
 }
 
 /** An owner's secret as JSON, for a file or browser storage. */

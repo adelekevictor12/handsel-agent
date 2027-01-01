@@ -10,7 +10,8 @@ import {
   type SigningCallback,
   xdr,
 } from "@stellar/stellar-sdk";
-import { BadSignature, fromBase64Url, readAuth, toBase64Url } from "./auth.ts";
+import { BadSignature, readAuth } from "./auth.ts";
+import { fromBase64Url, toBase64Url } from "./base64.ts";
 import { decode, type Mandate, sameTable, strikeInvocation, type Terms } from "./contract.ts";
 import { type Authority, type Field, firstUnproven, type Slips } from "./limits.ts";
 import { SEAL_BYTES, type Side } from "./seal.ts";

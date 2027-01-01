@@ -10,7 +10,8 @@ import {
   type SigningCallback,
   xdr,
 } from "@stellar/stellar-sdk";
-import { BadSignature, fromBase64Url, readAuth, toBase64Url } from "./auth.ts";
+import { BadSignature, readAuth } from "./auth.ts";
+import { fromBase64Url, toBase64Url } from "./base64.ts";
 import { decode, settleInvocation } from "./contract.ts";
 
 export interface Settlement {

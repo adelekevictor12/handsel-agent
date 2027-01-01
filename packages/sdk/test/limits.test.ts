@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   Authority,
   type AuthorityJson,
+  decodeAuthority,
+  encodeAuthority,
   firstUnproven,
   type Numbers,
   PastLimit,
@@ -94,6 +96,27 @@ describe("sending authority to an agent", () => {
   it("is refused if the numbers were edited on the way", () => {
     const edited = { ...json, numbers: { ...json.numbers, price: 1499 } };
     expect(() => Authority.receive(edited, buyer.seals)).toThrow("price slip");
+  });
+});
+
+describe("an authority as a code to paste", () => {
+  const code = encodeAuthority(Authority.grant(buyer.secret, modest));
+
+  it("is short, and reads back the same", () => {
+    expect(code.length).toBeLessThan(140);
+    const back = decodeAuthority(`${code}\n`, buyer.seals);
+    expect(back.side).toBe("buy");
+    expect(back.numbers).toEqual(modest);
+    expect(back.toJSON()).toEqual(Authority.grant(buyer.secret, modest).toJSON());
+  });
+
+  it("only works for the mandate it was made for", () => {
+    const other = sealLimits("buy", { price: 1500, deposit: 40, days: 30 });
+    expect(() => decodeAuthority(code, other.seals)).toThrow("does not match the seal");
+  });
+
+  it.each(["", "hello", "%%%", code.slice(0, -4), `${code}AAAA`])("refuses %j", (text) => {
+    expect(() => decodeAuthority(text, buyer.seals)).toThrow("not an authority code");
   });
 });
 
