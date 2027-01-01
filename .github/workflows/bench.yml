@@ -32,7 +32,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: curl -fsSL https://ollama.com/install.sh | sh
-      - run: curl -fsS --retry 60 --retry-delay 1 --retry-all-errors localhost:11434/api/version
+      # The service it installs does not start on every runner, so run our own.
+      - run: |
+          sudo systemctl stop ollama || true
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors localhost:11434/api/version
       - run: ollama pull "$MODEL" && ollama show "$MODEL"
         env:
           MODEL: ${{ inputs.model }}
