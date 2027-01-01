@@ -229,7 +229,8 @@ export class Handpenny {
   async fund(account: string): Promise<void> {
     await patiently(async () => {
       try {
-        this.#wrote((await this.rpc.fundAddress(account)).ledger);
+        const { ledger } = await this.rpc.fundAddress(account, this.network.friendbotUrl);
+        this.#wrote(ledger);
       } catch (error) {
         // Friendbot is often a ledger ahead of the RPC server, and it says no to
         // an account it has funded before. All that counts is that it is there.
@@ -575,7 +576,12 @@ export class Handpenny {
     const sim = await this.#simulate(call.like ? this.#build(source, call.like) : draft);
     if (call.creates) this.#allowForOthers(call.creates, sim);
     if (call.like) swapNonces(sim.transactionData, call.like, call);
-    return this.#submit(signer, rpc.assembleTransaction(draft, sim).build());
+    const sent = await this.#submit(signer, rpc.assembleTransaction(draft, sim).build());
+    // Some servers do not say why a transaction failed. This one was meant to, and
+    // it changed nothing, so the contract gives the same answer when asked again.
+    if (!call.like || !(sent instanceof TxFailed)) return sent;
+    const again = await this.#simulate(draft).catch((error: unknown) => error);
+    return again instanceof Refused ? new Refused(again.code, sent.hash) : sent;
   }
 
   /** Sign a finished transaction, send it and wait for the ledger that has it. */
