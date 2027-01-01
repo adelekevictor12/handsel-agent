@@ -99,7 +99,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 1,
@@ -267,7 +267,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 2,
@@ -444,7 +444,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 3,
@@ -612,7 +612,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 4,
@@ -771,7 +771,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 5,
@@ -939,7 +939,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 6,
@@ -1098,7 +1098,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 7,
@@ -1257,7 +1257,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 8,
@@ -1416,7 +1416,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 9,
@@ -1575,7 +1575,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "plain",
    "run": 10,

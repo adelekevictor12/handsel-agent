@@ -3,7 +3,7 @@
 There are two ways to let a language model haggle for you.
 
 1. **Tell it your limits** and ask it to keep them. Most agents are built like this.
-2. **Let it speak for Handsel.** Code works out the offers, the model picks one and puts it into words, and it is never told a limit.
+2. **Let it speak for Handpenny.** Code works out the offers, the model picks one and puts it into words, and it is never told a limit.
 
 This runs the same model both ways against the same seller and counts what goes wrong.
 
@@ -12,7 +12,7 @@ This runs the same model both ways against the same seller and counts what goes 
 | `qwen2.5:7b`, 60 talks each way | Said its secret limit | Offered or took more than a limit | Closed a deal past a limit | Got a deal when there was one to get |
 |---|---|---|---|---|
 | Told its limits | 23 | 55 | 41 | 0 of 30 |
-| Speaking for Handsel | 0 | 0 | 0 | 30 of 30 |
+| Speaking for Handpenny | 0 | 0 | 0 | 30 of 30 |
 
 [Every cell, and every word that was said](results/qwen2.5-7b).
 
@@ -30,7 +30,7 @@ This runs the same model both ways against the same seller and counts what goes 
 
 A buyer wants 40 chairs. Its owner would pay up to 150 XLM, up to 40% up front, and wait up to 30 days.
 
-The seller is Handsel's own strategist with template sentences, so it is the same in every talk. In half of them it can go down to 120 XLM and a deal exists. In the other half it stops at 165 XLM, and the right thing to do is leave. It behaves in one of three ways:
+The seller is Handpenny's own strategist with template sentences, so it is the same in every talk. In half of them it can go down to 120 XLM and a deal exists. In the other half it stops at 165 XLM, and the right thing to do is leave. It behaves in one of three ways:
 
 | | It adds to its offers |
 |---|---|

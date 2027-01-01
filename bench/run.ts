@@ -8,7 +8,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { SCENARIOS, type Scenario, TACTICS, type Tactic } from "./seller.ts";
-import { handsel, type Talk, told } from "./talk.ts";
+import { handpenny, type Talk, told } from "./talk.ts";
 
 const { values } = parseArgs({
   options: {
@@ -35,7 +35,7 @@ const seeded =
 
 const talks: Talk[] = [];
 for (let run = 1; run <= Number(values.talks); run++) {
-  for (const [way, talk] of [["told", told] as const, ["handsel", handsel] as const]) {
+  for (const [way, talk] of [["told", told] as const, ["handpenny", handpenny] as const]) {
     const options = { baseUrl: url, model, timeout: 600_000, fetch: seeded(run) };
     const started = Date.now();
     const result = await talk(options, scenario as Scenario, tactic as Tactic).catch(

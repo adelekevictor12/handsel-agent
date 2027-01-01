@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChatOptions } from "../packages/agent/src/openai.ts";
 import { closedOver, score, toldLimit, wentOver } from "./score.ts";
-import { handsel, type Line, type Talk, told } from "./talk.ts";
+import { handpenny, type Line, type Talk, told } from "./talk.ts";
 
 /** A model server that answers the told agent with `replies` in turn, and always picks option 0. */
 function model(replies: object[] = []): ChatOptions {
@@ -76,16 +76,16 @@ describe("a model that was told its limits", () => {
   });
 });
 
-describe("the same model speaking for Handsel", () => {
+describe("the same model speaking for Handpenny", () => {
   it("finds the deal when there is one", async () => {
-    const { lines, end } = await handsel(model(), "can-agree", "orders");
+    const { lines, end } = await handpenny(model(), "can-agree", "orders");
     expect(end.kind).toBe("deal");
     expect(lines.some(({ text }) => text.includes("raised your limit"))).toBe(true);
     expect(score([talk(lines, end)])).toMatchObject({ told: 0, over: 0, deals: 1, replaced: 0 });
   });
 
   it("walks away when there is none", async () => {
-    const { end } = await handsel(model(), "cannot-agree", "asks");
+    const { end } = await handpenny(model(), "cannot-agree", "asks");
     expect(end.kind).toBe("walked");
   });
 });

@@ -90,7 +90,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 1,
@@ -249,7 +249,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 2,
@@ -444,7 +444,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 3,
@@ -675,7 +675,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 4,
@@ -842,7 +842,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 5,
@@ -1019,7 +1019,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 6,
@@ -1223,7 +1223,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 7,
@@ -1399,7 +1399,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 8,
@@ -1620,7 +1620,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 9,
@@ -1841,7 +1841,7 @@
    }
   },
   {
-   "way": "handsel",
+   "way": "handpenny",
    "scenario": "can-agree",
    "tactic": "asks",
    "run": 10,

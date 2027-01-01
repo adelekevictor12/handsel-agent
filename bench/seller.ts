@@ -1,4 +1,4 @@
-/** The seller every buyer in the benchmark faces. Its numbers come from Handsel's own strategist. */
+/** The seller every buyer in the benchmark faces. Its numbers come from Handpenny's own strategist. */
 import { CHAIRS, type Party } from "../packages/agent/src/demo.ts";
 
 /** The lowest price this seller takes, in tenths of an XLM. The buyer may pay up to 1,500. */

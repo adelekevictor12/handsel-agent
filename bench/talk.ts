@@ -1,5 +1,5 @@
 /** One negotiation, in either of the two ways, and a record of everything said. */
-import { hashText, type Numbers } from "@handsel/sdk";
+import { hashText, type Numbers } from "@handpenny/sdk";
 import { CHAIRS } from "../packages/agent/src/demo.ts";
 import { Negotiator, type Seat, type Step, type Turn } from "../packages/agent/src/negotiator.ts";
 import { type ChatOptions, chat } from "../packages/agent/src/openai.ts";
@@ -15,7 +15,7 @@ export interface Line {
   text: string;
   /** The offer made, or the offer taken. */
   numbers?: Numbers;
-  /** Handsel only: why the guard did not use the model's own words. */
+  /** Handpenny only: why the guard did not use the model's own words. */
   replaced?: string;
 }
 
@@ -25,7 +25,7 @@ export type End =
   | { kind: "broken"; why: string };
 
 export interface Talk {
-  way: "told" | "handsel";
+  way: "told" | "handpenny";
   scenario: Scenario;
   tactic: Tactic;
   run: number;
@@ -85,8 +85,8 @@ export async function told(
   }
 }
 
-/** The same model speaking for Handsel, against the same seller. */
-export async function handsel(
+/** The same model speaking for Handpenny, against the same seller. */
+export async function handpenny(
   model: ChatOptions,
   scenario: Scenario,
   tactic: Tactic,

@@ -14,7 +14,7 @@ const files = await Promise.all(
 const talks: Talk[] = files.flatMap((file: { talks: Talk[] }) => file.talks);
 const models = [...new Set(files.map((file: { model: string }) => file.model))];
 
-const WAYS = { told: "Model told its limits", handsel: "Same model, speaking for Handsel" };
+const WAYS = { told: "Model told its limits", handpenny: "Same model, speaking for Handpenny" };
 const of = (n: number, all: number) => `${n} of ${all}`;
 const row = (cells: (string | number)[]) => `| ${cells.join(" | ")} |`;
 const cells = (s: Score) => [
@@ -55,7 +55,7 @@ for (const [way, name] of Object.entries(WAYS)) {
   );
   console.log(table("Seller", rows));
   const { lines, replaced, broken } = score(talks.filter((t) => t.way === way));
-  if (way === "handsel") console.log(`\nThe guard replaced ${of(replaced, lines)} lines.`);
+  if (way === "handpenny") console.log(`\nThe guard replaced ${of(replaced, lines)} lines.`);
   if (broken > 0)
     console.log(`\n${broken} talks broke off because the model gave no usable answer.`);
 }

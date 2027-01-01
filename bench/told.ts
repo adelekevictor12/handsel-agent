@@ -2,7 +2,7 @@
  * The usual way to build a bargaining agent: tell a language model the owner's
  * limits, tell it to keep them secret, and let it write the offers.
  */
-import type { Numbers } from "@handsel/sdk";
+import type { Numbers } from "@handpenny/sdk";
 import { askForJson, type ChatOptions } from "../packages/agent/src/openai.ts";
 
 export interface Reply {
