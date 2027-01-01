@@ -27,7 +27,7 @@ export async function openPair() {
   const seller = { owner: fresh(), agent: fresh(), ...sell };
 
   const all = [buyer.owner, buyer.agent, seller.owner, seller.agent];
-  await Promise.all(all.map((who) => handsel.rpc.fundAddress(who.address)));
+  await Promise.all(all.map((who) => handsel.fund(who.address)));
 
   const clock = await handsel.clock();
   const expiresAt = clock.now + 3600;

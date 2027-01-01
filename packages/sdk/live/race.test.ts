@@ -7,7 +7,7 @@ import { handsel, table } from "./world.ts";
 
 it("lets six owners open a mandate in the same few seconds", async () => {
   const owners = Array.from({ length: 6 }, () => keypairSigner(Keypair.random()));
-  await Promise.all(owners.map((owner) => handsel.rpc.fundAddress(owner.address)));
+  await Promise.all(owners.map((owner) => handsel.fund(owner.address)));
   const { now } = await handsel.clock();
   const { seals } = sealLimits("sell", { price: 1200, deposit: 20, days: 7 });
   const opened = await Promise.all(

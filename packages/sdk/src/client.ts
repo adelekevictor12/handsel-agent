@@ -199,6 +199,11 @@ export class Handsel {
     return scValToNative(await this.#view(token, "allowance", args)) as bigint;
   }
 
+  /** Testnet only: create an account with 10,000 test XLM from Friendbot. */
+  async fund(account: string): Promise<void> {
+    await patiently(() => this.rpc.fundAddress(account));
+  }
+
   // ---- owners, before the handshake ----
 
   /**
