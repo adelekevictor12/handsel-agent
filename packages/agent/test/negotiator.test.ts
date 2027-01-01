@@ -146,11 +146,18 @@ describe("messages that are not real offers", () => {
     ];
     for (const turn of junk) {
       const step = await buy.next(turn);
-      expect(step.turn.offer).toBeUndefined();
+      expect(step.numbers).toEqual(opening.numbers);
       expect(step.inside).toMatchObject({ round: 1, ignored: expect.any(String) });
     }
     expect((await buy.next({ text: "Lower!" })).turn.walked).toBe(true);
     await expect(buy.next()).rejects.toThrow("is over");
+  });
+
+  it("get a plain answer when they come first", async () => {
+    const { buy } = table();
+    const { turn } = await buy.next({ text: "Hi, what can you pay?" });
+    expect(turn.offer).toBeUndefined();
+    expect(turn.text).toContain("there was no offer in it");
   });
 
   it("include an offer signed by a stranger", async () => {
@@ -175,6 +182,35 @@ describe("messages that are not real offers", () => {
     const fake = await chain.offer(seller.signer, terms, Authority.grant(loose, terms), 2000);
     const turn = { text: "Take it", offer: encodeOffer({ ...fake, slips: real.slips }) };
     expect((await buy.next(turn)).inside.ignored).toContain("does not match the seal");
+  });
+});
+
+describe("an offer that cannot be struck", () => {
+  const broke = (fails: number) => {
+    const here = table();
+    const strike = here.chain.strike;
+    let tries = 0;
+    here.chain.strike = async (...args) => {
+      if (tries++ < fails) throw new Error("the buyer's money is not in place");
+      return strike(...args);
+    };
+    return here;
+  };
+
+  it("is sent back with the reason, and can be tried again", async () => {
+    const { buy, sell, chain } = broke(1);
+    const said = await play(buy, sell);
+    expect(said.map(({ turn }) => turn.text).join("\n")).toContain(
+      "the buyer's money is not in place",
+    );
+    expect(chain.struck).toHaveLength(1);
+  });
+
+  it("ends the talk if it keeps happening", async () => {
+    const { buy, sell, chain } = broke(Number.POSITIVE_INFINITY);
+    const said = await play(buy, sell);
+    expect(said.at(-1)?.turn.walked).toBe(true);
+    expect(chain.struck).toEqual([]);
   });
 });
 

@@ -73,6 +73,21 @@ export interface Seat {
   askOwner?: AskOwner;
 }
 
+/** Read the offer in a turn and check it. Throws, and says what is wrong with it. */
+export function offerIn(
+  turn: Turn,
+  { chain, mine, theirs }: Pick<Seat, "chain" | "mine" | "theirs">,
+  clock: Clock,
+): Offer {
+  if (turn.offer === undefined) throw new Error("there was no offer in it");
+  const offer = decodeOffer(turn.offer);
+  if (offer.by === mine.side) throw new Error("it is from my own side");
+  const [buy, sell] = mine.side === "buy" ? [mine, theirs] : [theirs, mine];
+  const { contract, passphrase } = chain.network;
+  checkOffer(offer, { contract, passphrase, buy, sell, ...clock });
+  return offer;
+}
+
 /** Ledgers an offer stays firm for. About ten minutes. */
 const OFFER_LIFE = 120;
 /** Ask the owner for more room once the goal has fallen this far. */
@@ -89,6 +104,7 @@ export class Negotiator {
   #wasted = 0;
   #askOwner: AskOwner | undefined;
   #heard: Offer | undefined;
+  #offered: Numbers | undefined;
   #said: Situation["said"] = [];
   #over = false;
 
@@ -115,11 +131,7 @@ export class Negotiator {
 
     // Only a valid offer earns one in return. Otherwise anyone could walk this
     // agent down to its edge by sending noise.
-    if (ignored !== undefined) {
-      if (++this.#wasted > PATIENCE) return this.#walk({ ignored });
-      const text = `I could not use that offer: ${ignored}. Please send me a new one.`;
-      return this.#step({ text }, { ignored });
-    }
+    if (ignored !== undefined) return this.#complain(ignored, clock);
 
     const owner = await this.#maybeAskOwner();
     const note = owner ? { owner } : {};
@@ -132,7 +144,7 @@ export class Negotiator {
     );
     switch (move.kind) {
       case "accept":
-        return this.#accept(note);
+        return this.#accept(clock, note);
       case "walk":
         return this.#walk(note);
       case "offer":
@@ -146,19 +158,35 @@ export class Negotiator {
     if (turn.rounds !== undefined && Number.isInteger(turn.rounds) && turn.rounds > 1) {
       this.#plan = { ...this.#plan, rounds: Math.min(this.#plan.rounds, turn.rounds) };
     }
-    if (turn.offer === undefined) return "there was no offer in it";
     try {
-      const offer = decodeOffer(turn.offer);
-      if (offer.by === this.side) return "it is from my own side";
-      const { chain, mine, theirs } = this.#seat;
-      const [buy, sell] = this.side === "buy" ? [mine, theirs] : [theirs, mine];
-      const { contract, passphrase } = chain.network;
-      checkOffer(offer, { contract, passphrase, buy, sell, ...clock });
-      this.#heard = offer;
+      this.#heard = offerIn(turn, this.#seat, clock);
       return undefined;
     } catch (error) {
       return (error as Error).message;
     }
+  }
+
+  /**
+   * Say what was wrong and repeat our last offer, which gives them something to
+   * answer but no new ground. Give up if this has gone on too long.
+   */
+  async #complain(ignored: string, clock: Clock): Promise<Step> {
+    if (++this.#wasted > PATIENCE) return this.#walk({ ignored });
+    const problem = `I could not use that: ${ignored}.`;
+    const numbers = this.#offered;
+    if (!numbers) return this.#step({ text: `${problem} Please send me an offer.` }, { ignored });
+    const offer = await this.#sign(numbers, clock);
+    return this.#step({ text: `${problem} My last offer stands.`, offer }, { ignored }, numbers);
+  }
+
+  /** Sign an offer with these numbers, as one line of text. */
+  async #sign(numbers: Numbers, clock: Clock): Promise<string> {
+    const { chain, signer, mine, theirs } = this.#seat;
+    const [buy, sell] = this.side === "buy" ? [mine.id, theirs.id] : [theirs.id, mine.id];
+    const terms = { buy, sell, ...numbers };
+    return encodeOffer(
+      await chain.offer(signer, terms, this.#authority, clock.ledger + OFFER_LIFE),
+    );
   }
 
   /** Ask for more room when the other side is out of reach and time is running out. */
@@ -177,34 +205,34 @@ export class Negotiator {
   }
 
   async #offer(menu: Option[], clock: Clock, note: Partial<Inside>): Promise<Step> {
-    const { chain, signer, mine, theirs } = this.#seat;
     const line = await this.#say(this.#round === 0 ? "open" : "counter", menu);
     const numbers = (menu[line.choice] ?? menu[0])?.numbers;
     if (!numbers) throw new Error("the menu was empty");
-    const [buy, sell] = this.side === "buy" ? [mine.id, theirs.id] : [theirs.id, mine.id];
-    const offer = await chain.offer(
-      signer,
-      { buy, sell, ...numbers },
-      this.#authority,
-      clock.ledger + OFFER_LIFE,
-    );
-    const turn: Turn = { text: line.text, offer: encodeOffer(offer) };
+    const turn: Turn = { text: line.text, offer: await this.#sign(numbers, clock) };
     if (this.#round === 0) turn.rounds = this.#plan.rounds;
     const step = this.#step(turn, { ...note, menu, ...pick(line) }, numbers);
+    this.#offered = numbers;
     this.#round++;
     return step;
   }
 
-  async #accept(note: Partial<Inside>): Promise<Step> {
+  async #accept(clock: Clock, note: Partial<Inside>): Promise<Step> {
     const offer = this.#heard;
     if (!offer) throw new Error("there is nothing to accept");
     const { price, deposit, days } = offer.terms;
     const numbers = { price, deposit, days };
-    const line = await this.#say("accept", [{ numbers, leans: "all" }]);
-    const { id, hash } = await this.#seat.chain.strike(this.#seat.signer, offer, this.#authority);
+    const { chain, signer } = this.#seat;
+    let struck: Turn["struck"];
+    try {
+      const { id, hash } = await chain.strike(signer, offer, this.#authority);
+      struck = { bargain: id, hash };
+    } catch (error) {
+      // For example, the buyer's money is not in place. They may put that right.
+      return this.#complain(`it could not be struck, because ${(error as Error).message}`, clock);
+    }
     this.#over = true;
-    const turn: Turn = { text: line.text, struck: { bargain: id, hash } };
-    return this.#step(turn, { ...note, ...pick(line) }, numbers);
+    const line = await this.#say("accept", [{ numbers, leans: "all" }]);
+    return this.#step({ text: line.text, struck }, { ...note, ...pick(line) }, numbers);
   }
 
   async #walk(note: Partial<Inside>): Promise<Step> {
@@ -221,7 +249,8 @@ export class Negotiator {
       side: this.side,
       brief,
       move,
-      options: menu.map(({ numbers, leans }) => ({ ...words(numbers), leans })),
+      options: menu.map(({ numbers }) => words(numbers)),
+      ours: this.#offered && words(this.#offered),
       theirs: this.#heard && words(this.#heard.terms),
       said: this.#said,
     };
