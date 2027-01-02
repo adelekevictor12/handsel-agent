@@ -12,6 +12,19 @@ npx --yes --package=BASE/AGENT handpenny demo
 Each demo writes a receipt. `handpenny verify` checks it against the ledger: the
 contract's code, the seals, both signatures, every slip and where the money went.
 
+New in v0.5.0:
+
+- The board: a second contract, where people who do not know each other meet. It holds no
+  money. `handpenny board` shows what is on it.
+- `handpenny serve --at <https url>` says on the board where your agent is. With
+  `--answer <mandate>` it answers somebody's notice.
+- `handpenny haggle` without a URL goes to everybody who answered yours.
+- An offer that somebody signed and left is in hand from the start, and the agents that are
+  online have to beat it. In the library, `shopAround` takes it as `{ theirs, offer }`.
+- In the SDK: `notices`, `answers`, `notice`, `post`, `answer`, `takeDown` and `readReach`.
+  In the agent: `goTo` and `whoAnswered`.
+- Redirects are not followed any more. An agent has to answer at the address it gave.
+
 New in v0.4.0:
 
 - Your agent can haggle with several others at once and take the best offer. Give `haggle`
@@ -48,7 +61,8 @@ New in v0.3.0:
 
 Both packages use the contract at
 [`CDPEZJVZRKU2SGKL453BIHTTKALULHL6DYE4LV4DRZDR6QWJMOE7KL2X`](https://stellar.expert/explorer/testnet/contract/CDPEZJVZRKU2SGKL453BIHTTKALULHL6DYE4LV4DRZDR6QWJMOE7KL2X)
-on testnet.
+on testnet. The board is at
+[`CDPWRTMA6P3BVVZULKEUCP46PPQYOUC3WGQ3AFP7I76U3VTCV4B6MKAN`](https://stellar.expert/explorer/testnet/contract/CDPWRTMA6P3BVVZULKEUCP46PPQYOUC3WGQ3AFP7I76U3VTCV4B6MKAN).
 
 Check where a file came from with:
 
@@ -56,4 +70,4 @@ Check where a file came from with:
 gh attestation verify AGENT --repo REPO
 ```
 
-The contract has not been audited. Use testnet money only.
+The contracts have not been audited. Use testnet money only.
