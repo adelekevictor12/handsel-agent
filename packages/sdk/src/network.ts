@@ -11,11 +11,13 @@ export interface Network {
   friendbotUrl?: string;
   /** The Handpenny contract on this network. */
   contract: string;
+  /** The board that reads it, if there is one. */
+  board?: string;
   /** Block explorer, without a trailing slash. */
   explorer: string;
 }
 
-/** From `deployments/testnet.json` in handpenny-contracts. Not audited. Test money only. */
+/** From `deployments/testnet*.json` in handpenny-contracts. Not audited. Test money only. */
 export const TESTNET: Network = {
   name: "testnet",
   passphrase: Networks.TESTNET,
@@ -23,6 +25,7 @@ export const TESTNET: Network = {
   horizonUrl: "https://horizon-testnet.stellar.org",
   friendbotUrl: "https://friendbot.stellar.org",
   contract: "CDPEZJVZRKU2SGKL453BIHTTKALULHL6DYE4LV4DRZDR6QWJMOE7KL2X",
+  board: "CDPWRTMA6P3BVVZULKEUCP46PPQYOUC3WGQ3AFP7I76U3VTCV4B6MKAN",
   explorer: "https://stellar.expert/explorer/testnet",
 };
 

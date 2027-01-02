@@ -1,4 +1,14 @@
 export { BadSignature } from "./auth.ts";
+export { BOARD_WASM_HASH } from "./board.generated.ts";
+export {
+  isLive,
+  type Listing,
+  type Listings,
+  MAX_TEXT,
+  type Notice,
+  type Reach,
+  readReach,
+} from "./board.ts";
 export * from "./client.ts";
 export {
   type Bargain,

@@ -18,6 +18,15 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import {
+  boardArgs,
+  boardKey,
+  isLive,
+  type Listing,
+  type Listings,
+  type Notice,
+  readNotice,
+} from "./board.ts";
+import {
   type Bargain,
   type Counts,
   decode,
@@ -35,6 +44,7 @@ import { checkOffer, type Offer, type OfferFacts, signOffer } from "./offer.ts";
 import { type Found, type PastCall, readPast } from "./past.ts";
 import type { Side } from "./seal.ts";
 import { type Settlement, signSettlement } from "./settlement.ts";
+import { plainText } from "./text.ts";
 
 /** Anything that can pay for and sign a transaction: a key, or a browser wallet. */
 export interface Signer {
@@ -88,6 +98,11 @@ const TIMEOUT = 180;
 const LEDGER_SECS = 5;
 /** RPC servers return at most this many entries at once. */
 const BATCH = 200;
+/** Places of a list to read at once, and notices to find before we stop reading. */
+const PLACES = 100;
+const ENOUGH = 20;
+/** No mandate lasts longer, so a notice that is older than this is over. */
+const LONGEST_MANDATE = 90 * 86_400;
 /** Ids to allow for beyond the next one, in case others land in the same ledger. */
 const SPARE_IDS = 8;
 /**
@@ -169,12 +184,12 @@ export class Handpenny {
 
   /** Mandates by id, in the order asked. Ids that do not exist are left out. */
   mandates(ids: number[]): Promise<Mandate[]> {
-    return this.#entries("Mandate", ids, decode.mandate);
+    return this.#byId("Mandate", ids, decode.mandate);
   }
 
   /** Bargains by id, in the order asked. Ids that do not exist are left out. */
   bargains(ids: number[]): Promise<Bargain[]> {
-    return this.#entries("Bargain", ids, decode.bargain);
+    return this.#byId("Bargain", ids, decode.bargain);
   }
 
   token(address: string): Promise<TokenInfo> {
@@ -207,9 +222,8 @@ export class Handpenny {
     return scValToNative(await this.#view(token, "allowance", args)) as bigint;
   }
 
-  /** SHA-256 of the code this contract runs, worked out from the code itself. */
-  async code(): Promise<string> {
-    const { contract } = this.network;
+  /** SHA-256 of the code a contract runs, worked out from the code itself. */
+  async code(contract = this.network.contract): Promise<string> {
     const wasm = await patiently(() => this.rpc.getContractWasmByContractId(contract));
     return bytesToHex(sha256(wasm));
   }
@@ -247,6 +261,113 @@ export class Handpenny {
       for (const operation of operations) draft.addOperation(operation);
       return this.#submit(signer, draft.build());
     });
+  }
+
+  // ---- the board ----
+
+  /**
+   * What owners are looking for right now, newest first. Everything in it was written
+   * by strangers, but each notice belongs to a mandate that is open.
+   */
+  async notices(before?: number): Promise<Listings> {
+    const count = await this.#view(this.#board, "posted", []);
+    return this.#list(Number(scValToNative(count)), before, (place) => boardKey("Place", place));
+  }
+
+  /** Who answered a mandate, newest first. Any of them could strike a bargain with it. */
+  async answers(to: number, before?: number): Promise<Listings> {
+    const count = await this.#view(this.#board, "answered", encode.id(to));
+    return this.#list(Number(scValToNative(count)), before, (place) =>
+      boardKey("Answer", to, place),
+    );
+  }
+
+  /** The notice of one mandate, whatever became of it. */
+  async notice(id: number): Promise<Notice | undefined> {
+    const key = this.#storageKey(this.#board, boardKey("Notice", id));
+    return (await this.#entries([key], readNotice))[0];
+  }
+
+  /**
+   * Tell everybody what a mandate is about, and if you like where its agent is. Anyone
+   * can read the words from then on, and the ledger keeps them. Call it again to change
+   * the address.
+   */
+  async post(
+    agent: Signer,
+    id: number,
+    { words, reach = "" }: { words: string; reach?: string },
+  ): Promise<Receipt & { place: number }> {
+    const args = boardArgs.post(id, plainText(words), reach);
+    const creates = (place: number) => this.#storageKey(this.#board, boardKey("Place", place));
+    const { id: place, ...receipt } = withId(
+      await this.#send(agent, { contract: this.#board, method: "post", args, creates }),
+    );
+    return { ...receipt, place };
+  }
+
+  /**
+   * Tell the owner of mandate `to` how to go on with ours: the https address of our
+   * agent, or an offer as `encodeOffer` writes it. Anyone can read it.
+   */
+  async answer(
+    agent: Signer,
+    id: number,
+    to: number,
+    reach: string,
+  ): Promise<Receipt & { place: number }> {
+    const args = boardArgs.answer(id, to, reach);
+    const creates = (place: number) => this.#storageKey(this.#board, boardKey("Answer", to, place));
+    const { id: place, ...receipt } = withId(
+      await this.#send(agent, { contract: this.#board, method: "answer", args, creates }),
+    );
+    return { ...receipt, place };
+  }
+
+  /** Remove our notice. The ledger's history keeps what it said. */
+  takeDown(agent: Signer, id: number): Promise<Receipt> {
+    const args = encode.id(id);
+    return this.#send(agent, { contract: this.#board, method: "take_down", args });
+  }
+
+  get #board(): string {
+    const { board, name } = this.network;
+    if (!board) throw new Error(`there is no board on ${name}`);
+    return board;
+  }
+
+  /** Read a list from its end, until there is enough to show or nothing left that is open. */
+  async #list(
+    count: number,
+    before = Number.POSITIVE_INFINITY,
+    keyAt: (place: number) => xdr.ScVal,
+  ): Promise<Listings> {
+    const { now } = await this.clock();
+    const listings: Listing[] = [];
+    let next = Math.min(before - 1, count);
+    while (next > 0 && listings.length < ENOUGH) {
+      const places = Array.from({ length: Math.min(PLACES, next) }, (_, i) => next - i);
+      next -= places.length;
+      const ids = await this.#entries(
+        places.map((place) => this.#storageKey(this.#board, keyAt(place))),
+        (value) => Number(scValToNative(value)),
+      );
+      const [notices, mandates] = await Promise.all([
+        this.#entries(
+          ids.map((id) => this.#storageKey(this.#board, boardKey("Notice", id))),
+          readNotice,
+        ),
+        this.mandates(ids),
+      ]);
+      const byId = new Map(mandates.map((mandate) => [mandate.id, mandate]));
+      for (const notice of notices) {
+        const mandate = byId.get(notice.mandate);
+        if (mandate && isLive({ notice, mandate }, now)) listings.push({ notice, mandate });
+        // The places before this one were given out even earlier.
+        if (notice.postedAt < now - LONGEST_MANDATE) next = 0;
+      }
+    }
+    return next > 0 ? { listings, before: next + 1 } : { listings };
   }
 
   // ---- owners, before the handshake ----
@@ -287,7 +408,9 @@ export class Handpenny {
     },
   ): Promise<Receipt & { id: number }> {
     const args = encode.open({ ...mandate, owner: owner.address });
-    return withId(await this.#send(owner, { method: "open", args, creates: "Mandate" }));
+    return withId(
+      await this.#send(owner, { method: "open", args, creates: this.#idKey("Mandate") }),
+    );
   }
 
   revoke(owner: Signer, id: number) {
@@ -375,7 +498,7 @@ export class Handpenny {
       rootInvocation: strikeInvocation(this.network.contract, offer.terms),
     });
     const args = encode.strike(offer.terms, buySlips, sellSlips);
-    return { method: "strike", args, auth: [offer.auth, own], creates: "Bargain" };
+    return { method: "strike", args, auth: [offer.auth, own], creates: this.#idKey("Bargain") };
   }
 
   // ---- owners, after the handshake ----
@@ -470,26 +593,33 @@ export class Handpenny {
     return new Account(address, found.val.value.seqNum.toString());
   }
 
-  async #entries<T>(
+  async #byId<T>(
     kind: StorageKind,
     ids: number[],
     read: (id: number, value: xdr.ScVal) => T,
   ): Promise<T[]> {
-    const batches: number[][] = [];
-    for (let i = 0; i < ids.length; i += BATCH) batches.push(ids.slice(i, i + BATCH));
+    return this.#entries(ids.map(this.#idKey(kind)), (value, i) => read(ids[i] ?? 0, value));
+  }
+
+  /** Ledger entries in the order asked. Those that do not exist are left out. */
+  async #entries<T>(
+    keys: xdr.LedgerKey[],
+    read: (value: xdr.ScVal, index: number) => T,
+  ): Promise<T[]> {
+    const batches: xdr.LedgerKey[][] = [];
+    for (let i = 0; i < keys.length; i += BATCH) batches.push(keys.slice(i, i + BATCH));
     const found = new Map<string, xdr.ScVal>();
     await Promise.all(
       batches.map(async (batch) => {
-        const keys = batch.map((id) => this.#storageKey(kind, id));
-        const { entries } = await this.#upToDate(() => this.rpc.getLedgerEntries(...keys));
+        const { entries } = await this.#upToDate(() => this.rpc.getLedgerEntries(...batch));
         for (const { key, val } of entries) {
           if (val.type === "contractData") found.set(key.toXdr("base64"), val.value.val);
         }
       }),
     );
-    return ids.flatMap((id) => {
-      const value = found.get(this.#storageKey(kind, id).toXdr("base64"));
-      return value ? [read(id, value)] : [];
+    return keys.flatMap((key, i) => {
+      const value = found.get(key.toXdr("base64"));
+      return value ? [read(value, i)] : [];
     });
   }
 
@@ -635,13 +765,14 @@ export class Handpenny {
   }
 
   /**
-   * `open` and `strike` store something under the next free id, and a
-   * transaction may only touch storage it declared. If someone else takes that
-   * id first, this one gets the id after it, so declare a few more.
+   * `open`, `strike`, `post` and `answer` store something under the next free
+   * number, and a transaction may only touch storage it declared. If someone
+   * else takes that number first, this one gets the one after it, so declare a
+   * few more.
    */
-  #allowForOthers(kind: StorageKind, sim: Simulated) {
+  #allowForOthers(keyOf: (id: number) => xdr.LedgerKey, sim: Simulated) {
     const next = Number(scValToNative(sim.result.retval));
-    const spare = Array.from({ length: SPARE_IDS }, (_, i) => this.#storageKey(kind, next + 1 + i));
+    const spare = Array.from({ length: SPARE_IDS }, (_, i) => keyOf(next + 1 + i));
     const { resourceFee, resources } = sim.transactionData.build();
     const { instructions, diskReadBytes, writeBytes } = resources;
     sim.transactionData
@@ -650,11 +781,15 @@ export class Handpenny {
       .setResourceFee(resourceFee + SPARE_IDS_FEE);
   }
 
-  #storageKey(kind: StorageKind, id: number) {
+  /** Where the contract keeps a mandate or a bargain with this id. */
+  #idKey = (kind: StorageKind) => (id: number) =>
+    this.#storageKey(this.network.contract, encode.storageKey(kind, id));
+
+  #storageKey(contract: string, key: xdr.ScVal) {
     return xdr.LedgerKey.contractData(
       new xdr.LedgerKeyContractData({
-        contract: new Address(this.network.contract).toScAddress(),
-        key: encode.storageKey(kind, id),
+        contract: new Address(contract).toScAddress(),
+        key,
         durability: xdr.ContractDataDurability.persistent,
       }),
     );
@@ -676,8 +811,10 @@ export class Handpenny {
       if (error.value.type !== "sceContract") continue;
       const code = error.value.value;
       const from = event.contractId && Address.contract(event.contractId.toBytes()).toString();
-      if (from === this.network.contract && isErrorCode(code)) return new Refused(code, hash);
-      if (from !== this.network.contract) {
+      const { contract, board } = this.network;
+      const ours = from === contract || (board !== undefined && from === board);
+      if (ours && isErrorCode(code)) return new Refused(code, hash);
+      if (!ours) {
         const sentence = TOKEN_ERRORS[code] ?? `The token refused, with its error ${code}.`;
         return new TxFailed(sentence, detail, hash);
       }
@@ -694,8 +831,8 @@ interface Call {
   method: string;
   args: xdr.ScVal[];
   auth?: xdr.SorobanAuthorizationEntry[];
-  /** Set if the call stores something under the next free id. */
-  creates?: StorageKind;
+  /** Set if the call stores something under the next free number. Says where that is. */
+  creates?: (id: number) => xdr.LedgerKey;
   /** A call that works and touches the same storage. Set it to send one that does not work. */
   like?: Call;
 }

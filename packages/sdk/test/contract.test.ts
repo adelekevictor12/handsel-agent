@@ -1,5 +1,6 @@
 import { Keypair, xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
+import { boardErrors } from "../src/board.ts";
 import { decode, encode, errorCases, functionNames, sameTable } from "../src/contract.ts";
 import { errorTable } from "../src/errors.ts";
 import { hashText } from "../src/text.ts";
@@ -12,10 +13,16 @@ const BARGAIN_6 =
   "AAAAEQAAAAEAAAAOAAAADwAAAAdhcmJpdGVyAAAAAAEAAAAPAAAABWJ1eWVyAAAAAAAAEgAAAAAAAAAApbelAnEM7po8CpnDWFebKY6kkESpjGYDjvWGzMidOTwAAAAPAAAAB2RlcG9zaXQAAAAACgAAAAAAAAAAAAAAAB1ZbYAAAAAPAAAABmR1ZV9hdAAAAAAABQAAAABrUr8wAAAADwAAAAhldmlkZW5jZQAAAA0AAAAgGjJhYMM86VkNjJu5SRJ5VeNkyBulDqFGPfCWHT0rQNIAAAAPAAAABGhlbGQAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAMaW5zcGVjdF9zZWNzAAAABQAAAAAAAAA8AAAADwAAAAlvYmplY3Rpb24AAAAAAAABAAAADwAAAAVwcmljZQAAAAAAAAoAAAAAAAAAAAAAAABJX5HAAAAADwAAAAZzZWxsZXIAAAAAABIAAAAAAAAAAM6RuP5XT8di10B2Dro/SZzBmKEaBllxnCI+ME8oyVXDAAAADwAAAAVzdGF0ZQAAAAAAABAAAAABAAAAAQAAAA8AAAAEUGFpZAAAAA8AAAAJc3RydWNrX2F0AAAAAAAABQAAAABrNw+wAAAADwAAAAV0ZXJtcwAAAAAAABEAAAABAAAABQAAAA8AAAADYnV5AAAAAAMAAAAWAAAADwAAAARkYXlzAAAAAwAAABUAAAAPAAAAB2RlcG9zaXQAAAAAAwAAACgAAAAPAAAABXByaWNlAAAAAAAAAwAABM8AAAAPAAAABHNlbGwAAAADAAAAFQAAAA8AAAAFdG9rZW4AAAAAAAASAAAAAdeSi3LCcDzP6vfrn/TvTVBKVai5efybRQ6iyEK00c5h";
 
 describe("the error table", () => {
-  it("matches the errors compiled into the contract, code for code", () => {
-    const ours = errorTable().map(({ code, name }) => ({ code, name }));
-    const theirs = errorCases().sort((a, b) => a.code - b.code);
-    expect(ours).toEqual(theirs);
+  const ours = errorTable().map(({ code, name }) => ({ code, name }));
+
+  it("matches the errors compiled into the contracts, code for code", () => {
+    const known = new Set(errorCases().map(({ code }) => code));
+    const own = boardErrors().filter(({ code }) => !known.has(code));
+    expect(ours).toEqual([...errorCases(), ...own].sort((a, b) => a.code - b.code));
+  });
+
+  it("has one name for each code, in both contracts", () => {
+    for (const error of boardErrors()) expect(ours).toContainEqual(error);
   });
 
   it("explains every error in a full sentence", () => {

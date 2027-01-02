@@ -1,7 +1,8 @@
-/** The contract's error codes, and what each one means to a person. */
+/** The contracts' error codes, and what each one means to a person. */
 
 /**
  * Codes are never renumbered. See section 12 of SPEC.md in handpenny-contracts.
+ * The board uses the same numbers for the same errors, and has 40 and up for itself.
  *
  * 20 to 25 mean that a slip does not fit its seal. The number may still be one
  * that the owner would have agreed to. The contract cannot tell.
@@ -35,12 +36,16 @@ const ERRORS = {
   36: ["NotObjected", "The arbiter can only act after the buyer objects."],
   37: ["NoArbiter", "This bargain has no arbiter."],
   38: ["BadSplit", "The split must be between zero and the held balance."],
+  40: ["NoSuchNotice", "This mandate is not on the board."],
+  41: ["BadWords", "The board only takes the words that were sealed, and 1,000 bytes at most."],
+  42: ["BadReach", "An answer needs an address or an offer, of 1,000 bytes at most."],
+  43: ["AlreadyPosted", "This mandate has another notice on the board. Take that down first."],
 } as const satisfies Record<number, readonly [string, string]>;
 
 export type ErrorCode = keyof typeof ERRORS;
 export type ErrorName = (typeof ERRORS)[ErrorCode][0];
 
-/** The contract said no. */
+/** The contract or the board said no. */
 export class Refused extends Error {
   override name = "Refused";
   readonly code: ErrorCode;
