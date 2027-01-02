@@ -1,6 +1,6 @@
 # Security
 
-**This code and the contract it uses have not been audited. Use testnet money only.**
+**This code and the contracts it uses have not been audited. Use testnet money only.**
 
 ## Reporting a problem
 
@@ -15,6 +15,7 @@ You will get an answer within three days. Once there is a fix, it is published w
 | Making an agent sign past the authority it was given | An agent that bargains badly within its authority |
 | Getting an owner's limit or seeds out of this code | An owner who gives a seat file or an authority code away |
 | A message from the other side that makes an agent act on it | A model that writes something silly, if the guard would still let it through |
+| A notice on the board that makes an agent call an address inside its own network, or take an offer that is not valid | A notice that is a lie. Anybody can post |
 | A signed offer that reads as something else than it is | Problems in Stellar, in a wallet or in a model provider |
 | A server started with `handpenny serve` that can be stopped or misled from outside | Flooding it with requests |
 
@@ -41,5 +42,5 @@ With `handpenny mcp` your own assistant picks the numbers, and the SDK refuses t
 ## Checking a release
 
 ```sh
-gh attestation verify handpenny-agent-0.4.0.tgz --repo handpenny/handpenny-agent
+gh attestation verify handpenny-agent-0.5.0.tgz --repo handpenny/handpenny-agent
 ```
