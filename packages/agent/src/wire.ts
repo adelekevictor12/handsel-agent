@@ -38,12 +38,18 @@ async function ask<T>(
   };
   const patience = AbortSignal.timeout(PATIENCE_MS);
   const signal = stop ? AbortSignal.any([stop, patience]) : patience;
-  const response = await fetch(url, { ...post, signal }).catch((error: unknown) => {
+  // A stranger's address must not be able to send us on to a place in our own network.
+  const redirect = "manual";
+  const response = await fetch(url, { ...post, signal, redirect }).catch((error: unknown) => {
     if (stop?.aborted) throw error;
     throw new Error(
       patience.aborted ? `${url} took too long to answer` : `nobody answers at ${url}`,
     );
   });
+  // Browsers hide where it goes, and give a status of 0.
+  if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+    throw new Error(`${url} sends us on to another address. Use that one`);
+  }
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     const { error } = (body ?? {}) as { error?: unknown };
