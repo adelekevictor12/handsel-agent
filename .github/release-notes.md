@@ -12,6 +12,17 @@ npx --yes --package=BASE/AGENT handpenny demo
 Each demo writes a receipt. `handpenny verify` checks it against the ledger: the
 contract's code, the seals, both signatures, every slip and where the money went.
 
+New in v0.4.0:
+
+- Your agent can haggle with several others at once and take the best offer. Give `haggle`
+  more than one URL. It still cannot agree twice, because the contract strikes a mandate once.
+- `handpenny seats --sellers 3` makes several sellers, to try that with.
+- In the library: `shopAround`, which also runs in a browser, and `approach`, which asks who
+  is at a URL. An `AbortSignal` calls the agent back.
+- When an agent says that it struck, `serve` and `haggle` look at the ledger before they
+  believe it.
+- What a stranger's agent says is cleaned of invisible characters before it is printed.
+
 New in v0.3.2:
 
 - It works on a computer whose clock is wrong. Before, a clock that was more than a minute
