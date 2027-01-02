@@ -1,8 +1,21 @@
 /** Goes to the people who answered our mandate on the board. */
-import { checkOffer, type Handpenny, type Listing, readReach } from "@handpenny/sdk";
+import {
+  checkOffer,
+  type Handpenny,
+  type Listing,
+  readReach,
+  TESTNET,
+  type TokenInfo,
+} from "@handpenny/sdk";
+import { TESTNET_USDC, TESTNET_XLM } from "./demo.ts";
 import { findPartner, type OpenSeat } from "./seat.ts";
 import type { Other } from "./shop.ts";
 import { approach } from "./wire.ts";
+
+const KNOWN = new Set([TESTNET_XLM, TESTNET_USDC.contractId(TESTNET.passphrase)]);
+
+/** Whether this is the real XLM, or the USDC of Circle. Anybody can give a token their names. */
+export const isKnown = ({ address }: Pick<TokenInfo, "address">): boolean => KNOWN.has(address);
 
 export type OnBoard = Pick<OpenSeat, "mine"> & {
   chain: OpenSeat["chain"] & Pick<Handpenny, "answers">;

@@ -2,7 +2,8 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Authority, encodeOffer, type Listing, type Numbers } from "@handpenny/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { goTo, whoAnswered } from "../src/board.ts";
+import { goTo, isKnown, whoAnswered } from "../src/board.ts";
+import { TESTNET_XLM } from "../src/demo.ts";
 import { haggleServer } from "../src/server.ts";
 import { shopAround } from "../src/shop.ts";
 import { template } from "../src/speaker.ts";
@@ -183,5 +184,13 @@ describe("an address that sends us on", () => {
     vi.restoreAllMocks();
     await expect(approach(here.seat, away)).rejects.toThrow("sends us on to another address");
     expect(inside).not.toHaveBeenCalled();
+  });
+});
+
+describe("isKnown", () => {
+  it("goes by the address, because anybody can make a token and call it XLM", () => {
+    expect(isKnown({ address: TESTNET_XLM })).toBe(true);
+    const fake = { address: "CDPEZJVZRKU2SGKL453BIHTTKALULHL6DYE4LV4DRZDR6QWJMOE7KL2X" };
+    expect(isKnown({ ...fake, symbol: "XLM" } as typeof fake)).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ import {
   readReach,
 } from "@handpenny/sdk";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { whoAnswered } from "../board.ts";
+import { isKnown, whoAnswered } from "../board.ts";
 import { clean } from "../guard.ts";
 import { mcpServer } from "../mcp.ts";
 import type { Inside, Turn } from "../negotiator.ts";
@@ -264,13 +264,16 @@ export async function board(handpenny: Handpenny): Promise<void> {
   if (listings.length === 0) return line("There is nothing on the board right now.");
   const { now } = await handpenny.clock();
   for (const { notice, mandate } of listings) {
-    const { symbol } = await handpenny.token(mandate.table.token);
+    // One broken token must not hide what the others have put up.
+    const token = await handpenny.token(mandate.table.token).catch(() => undefined);
+    if (!token) continue;
+    const paid = isKnown(token)
+      ? token.symbol
+      : `a token that calls itself "${token.symbol}" (${token.address})`;
     const hours = Math.max(1, Math.round((mandate.expiresAt - now) / 3600));
     const left = hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`;
     line(`${strong(`#${mandate.id}`)} ${mandate.side}s: ${clean(notice.words)}`);
-    line(
-      dim(`  Paid in ${clean(symbol)}. Open for ${left}. Answer it: ${SITE}#/join/${mandate.id}`),
-    );
+    line(dim(`  Paid in ${paid}. Open for ${left}. Answer it: ${SITE}#/join/${mandate.id}`));
     const reach = readReach(notice.reach);
     if (reach?.kind === "agent") line(dim(`  Its agent is at ${reach.url}`));
   }
