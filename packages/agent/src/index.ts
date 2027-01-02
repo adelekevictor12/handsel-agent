@@ -1,4 +1,5 @@
 /** Everything here runs in Node and in the browser. Node-only parts have their own entry points. */
+export * from "./board.ts";
 export * from "./demo.ts";
 export { type Checked, check, clean } from "./guard.ts";
 export * from "./haggle.ts";
