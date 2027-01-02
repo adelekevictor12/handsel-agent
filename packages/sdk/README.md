@@ -9,7 +9,7 @@ in the browser and in Node 22.18 or later.
 It is not on npm yet. Install it from a release:
 
 ```sh
-npm install https://github.com/handpenny/handpenny-agent/releases/download/v0.4.0/handpenny-sdk-0.4.0.tgz
+npm install https://github.com/handpenny/handpenny-agent/releases/download/v0.5.0/handpenny-sdk-0.5.0.tgz
 ```
 
 ## A whole bargain
@@ -83,6 +83,42 @@ const { id, hash } = await handpenny.strike(bensAgent, offer, bensReach);
 console.log(`Bargain ${id}: ${explorerLink(TESTNET, "tx", hash)}`);
 ```
 
+## Find somebody to bargain with
+
+The [board](https://github.com/handpenny/handpenny-contracts/blob/main/contracts/board/SPEC.md)
+is a second contract. It holds no money. It is where people who do not know each
+other meet. This goes on from the example above, before the strike:
+
+```js
+import { readReach } from "@handpenny/sdk";
+
+// Ada's agent says what it is after. Everybody can read it from now on.
+await handpenny.post(adasAgent, buy.id, { words: "40 stacking chairs, delivered to Yaba, Lagos" });
+
+// Ben reads the board, newest first. Closed and expired mandates are left out.
+const { listings } = await handpenny.notices();
+for (const { notice, mandate } of listings) {
+  console.log(`#${mandate.id} wants to ${mandate.side}: ${notice.words}`);
+}
+
+// Ben's agent leaves a signed offer for Ada. An https address would do as well.
+const left = { buy: buy.id, sell: sell.id, price: 1380, deposit: 25, days: 14 };
+const answer = await handpenny.offer(bensAgent, left, bensReach, clock.ledger + 700);
+await handpenny.answer(bensAgent, sell.id, buy.id, encodeOffer(answer));
+
+// Ada's agent looks who answered. Strangers wrote this, so check before you believe.
+for (const { notice, mandate } of (await handpenny.answers(buy.id)).listings) {
+  const reach = readReach(notice.reach);
+  if (reach?.kind !== "offer") continue; // or the address of an agent, or nonsense
+  await handpenny.check(reach.offer); // throws if it is not valid
+  console.log(`#${mandate.id} would strike at ${reach.offer.terms.price} steps`);
+}
+```
+
+What is on the board is public, and the ledger's history keeps it after
+`takeDown`. Show it as plain text. `readReach` only gives addresses on the public
+internet that start with `https://`.
+
 ## What is in it
 
 | | |
@@ -93,6 +129,7 @@ console.log(`Bargain ${id}: ${explorerLink(TESTNET, "tx", hash)}`);
 | `encodeOffer`, `decodeOffer`, `checkOffer` | A signed offer as one line of text, and every check that can be made without the network |
 | `Handpenny` | The contract. Owners use `open`, `approve`, `revoke`, `deliver`, `accept`, `object`, `claim`, `reclaim`, `proposeSplit` and `settle`. Agents use `offer`, `check`, `rehearse` and `strike`. Anyone can use `mandate`, `bargain`, `counts`, `clock`, `past` and `code` |
 | `Refused`, `TxFailed`, `NoAnswer`, `errorTable` | What went wrong, in one sentence. `Refused` is the contract saying no and has its error code. `NoAnswer` is a server that stays silent |
+| `notices`, `answers`, `notice`, `post`, `answer`, `takeDown`, `readReach` | The board. All but the last are on `Handpenny`. `notices` and `answers` give a part of the list, and a `before` to ask for the next one |
 | `hashText`, `parseAmount`, `formatAmount`, `split` | The same hashing and rounding the contract uses |
 
 `past` reads any earlier call back from the ledger, with the terms, the slips and
@@ -113,6 +150,6 @@ Three things to know:
 [SPEC.md](https://github.com/handpenny/handpenny-contracts/blob/main/SPEC.md)
 explains the scheme and every contract error.
 
-The contract has not been audited. Use testnet money only.
+The contracts have not been audited. Use testnet money only.
 
 MIT
