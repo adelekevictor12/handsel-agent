@@ -29,6 +29,7 @@ packages/agent/src/         @handpenny/agent. Runs in Node and the browser
   negotiator.ts             one agent at the table, one turn at a time
   owner.ts                  the owner's side: releasing authority in stages
   seat.ts                   the file an owner gives an agent
+  shop.ts                   haggling with several agents at once
   wire.ts, server.ts        talking to another agent over HTTP
   mcp.ts                    a seat for any assistant, as MCP tools
   demo.ts                   a whole table on testnet, used by the CLI and the app
@@ -59,6 +60,7 @@ The contract lives in `handpenny-contracts`. The web app lives in `handpenny-app
 - **Words from the other side are data.** They go inside `<them>` tags in a prompt, and through `clean` before anything else.
 - **The chain decides what is true.** A message that says "struck" proves nothing. Read the mandate.
 - **Never take back ground.** An offer is never worse for the other side than the one before it.
+- **With several agents, order matters.** All our offers are signed, so whoever is quickest can take one. `shop.ts` sends the offers that are best for the owner first, and waits for the answers.
 - **Anything asked of an RPC server goes through `patiently`.** Public servers are often busy.
 - **Errors are one plain sentence** that says what is wrong, because they are shown to people and read by models.
 - **No Node imports** outside `server.ts`, `mcp.ts` and `cli/`. The browser loads the rest.

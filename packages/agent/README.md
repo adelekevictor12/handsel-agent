@@ -46,9 +46,10 @@ ledger and takes a few seconds.
 |---|---|
 | `handpenny demo [--receipt <file>]` | Play the whole story on testnet |
 | `handpenny verify [receipt]` | Check a demo against the ledger |
-| `handpenny seats [dir]` | Make two testnet owners, and a seat file for each one's agent |
+| `handpenny seats [dir] [--sellers 3]` | Make testnet owners, and a seat file for each one's agent |
 | `handpenny serve --seat <file> [--port 8787]` | Put an agent at a URL |
 | `handpenny haggle <url> --seat <file>` | Send an agent to haggle with the one at a URL |
+| `handpenny haggle <url> <url> … --seat <file> [--wait 60]` | Haggle with several at once, and take the best offer |
 | `handpenny mcp --seat <file>` | Give your own assistant the seat, over MCP |
 | `handpenny raise <url> <code>` | Send an agent more authority from its owner |
 
@@ -63,6 +64,43 @@ to bargain. It never holds the owner's limits. The
 Keep it private. Whoever has it can strike a bargain up to today's authority. To
 keep the key somewhere else, take `agentKey` out of the file and set
 `HANDPENNY_AGENT_KEY`.
+
+## Haggle with several at once
+
+A buyer rarely asks only one shop. Give `haggle` more than one URL, and the agent talks to
+all of them at the same time under one mandate:
+
+```sh
+handpenny haggle http://localhost:8787 http://localhost:8788 http://localhost:8789 --seat buyer.json
+```
+
+```text
+#1331        I can come down to 124.4 XLM and take 45% up front. Delivery stays at 19 days.
+#1328        I can come down to 130.4 XLM, take 45% up front and deliver within 19 days.
+#1334        I can come down to 139.4 XLM, take 45% up front and deliver within 19 days.
+Us to #1331  124.4 XLM and 19 days are fine with me. The deposit stays at 34%.
+...
+#1331        Agreed: 124.4 XLM, with 34% up front and delivery within 19 days. It is signed.
+
+Bargain 528 struck.
+  #1331 took our offer. The others know that it is over.
+```
+
+- **It cannot buy twice.** The contract strikes a mandate once, so the agent can have a
+  signed offer out with everybody.
+- **The best offer wins, and not the quickest agent.** Once one of them offers enough, the
+  others have to beat it. Nobody is offered something that is worse for the owner while
+  somebody else can still be offered something better.
+- **Nobody holds up the rest.** `--wait` says how many seconds to wait for an agent that is
+  slow, and how long the others get to beat a good offer.
+- **Nobody is believed.** When an agent says that it struck, ours looks at the ledger.
+- **The owner is asked once for all of them**, and not while there is an offer to take.
+
+An offer that is signed stays good for about ten minutes. If somebody takes an earlier one
+of ours in the moment a better one comes in, that is the bargain.
+
+To try it, `handpenny seats --sellers 3` makes a buyer and three sellers on testnet, and
+prints the commands.
 
 ## Who does the talking
 
@@ -160,7 +198,8 @@ for await (const { by, turn } of haggle(buy, sell)) {
 
 `setTable` is for demos. For real use, build a `Negotiator` from a seat file with
 `takeSeat`, and run it with `haggle` (both agents in one place) or `haggleAt`
-(the other one at a URL).
+(the other one at a URL). `shopAround` haggles with several, and `talkAt` makes a talk
+from a URL.
 
 ## Over HTTP
 

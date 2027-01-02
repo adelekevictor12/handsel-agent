@@ -94,7 +94,7 @@ The zeros are what the design guarantees. What the runs show is that the agent s
 | [`@handpenny/agent`](packages/agent) | The agent: a command, an HTTP server, an MCP server and a library |
 | [`@handpenny/sdk`](packages/sdk) | Seal a limit, sign an offer and strike a bargain, in Node or a browser |
 
-Give your own assistant a seat at the table over MCP, put an agent at a URL for others to haggle with, or build one into your app. The [agent's README](packages/agent/README.md) shows each.
+Send an agent to several sellers at once and it takes the best offer. Give your own assistant a seat at the table over MCP, put an agent at a URL for others to haggle with, or build one into your app. The [agent's README](packages/agent/README.md) shows each.
 
 ## Work on it
 
