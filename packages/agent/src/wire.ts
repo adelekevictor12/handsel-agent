@@ -2,6 +2,7 @@
 import type { Mandate } from "@handpenny/sdk";
 import { z } from "zod";
 import type { Negotiator, Step, Turn } from "./negotiator.ts";
+import { findPartner, type OpenSeat } from "./seat.ts";
 
 /** A turn from a stranger. Anything that is not in this shape is dropped. */
 export const turnSchema: z.ZodType<Turn> = z.object({
@@ -37,7 +38,12 @@ async function ask<T>(
   };
   const patience = AbortSignal.timeout(PATIENCE_MS);
   const signal = stop ? AbortSignal.any([stop, patience]) : patience;
-  const response = await fetch(url, { ...post, signal });
+  const response = await fetch(url, { ...post, signal }).catch((error: unknown) => {
+    if (stop?.aborted) throw error;
+    throw new Error(
+      patience.aborted ? `${url} took too long to answer` : `nobody answers at ${url}`,
+    );
+  });
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     const { error } = (body ?? {}) as { error?: unknown };
@@ -67,6 +73,15 @@ export const talkAt = (url: string, theirs: Mandate, mandate: number) => ({
   theirs,
   say: (turn: Turn, stop?: AbortSignal) => say(url, mandate, turn, stop),
 });
+
+/** Ask who is at a URL, and whether we can bargain with them at all. Says why not. */
+export async function approach(seat: Pick<OpenSeat, "chain" | "mine">, url: string) {
+  const { contract, mandate } = await greet(url);
+  if (contract !== seat.chain.network.contract) {
+    throw new Error(`${url} uses another contract or network`);
+  }
+  return talkAt(url, await findPartner(seat, mandate), seat.mine.id);
+}
 
 /** Give the agent at a URL more room. Only its owner can make a code that works. */
 export const sendAuthority = async (url: string, code: string): Promise<void> => {

@@ -6,7 +6,7 @@ import type { Turn } from "../src/negotiator.ts";
 import { findPartner, type SeatFile, seatFile, takeSeat } from "../src/seat.ts";
 import { haggleServer } from "../src/server.ts";
 import { template } from "../src/speaker.ts";
-import { greet, haggleAt, say, sendAuthority } from "../src/wire.ts";
+import { approach, greet, haggleAt, say, sendAuthority } from "../src/wire.ts";
 import { allOf, BRIEF, buyerLimits, type FakeChain, type Player, table } from "./fake.ts";
 
 const open: Server[] = [];
@@ -104,6 +104,25 @@ describe("someone who is not the other agent", () => {
     const { url } = await stand(chain, seller);
     await expect(sendAuthority(url, encodeAuthority(allOf(buyer)))).rejects.toThrow("seal");
     await expect(sendAuthority(url, "nonsense")).rejects.toThrow("not an authority code");
+  });
+});
+
+describe("asking who is at a URL", () => {
+  it("finds the mandate behind it", async () => {
+    const { chain, buyer, seller } = table();
+    const { url } = await stand(chain, seller);
+    const talk = await approach({ chain, mine: buyer.mandate }, url);
+    expect(talk).toMatchObject({ url, theirs: seller.mandate });
+  });
+
+  it("says why it is no use", async () => {
+    const { chain, buyer, seller } = table();
+    const { url } = await stand(chain, seller);
+    const ask = (mine = buyer.mandate, at = url) => approach({ chain, mine }, at);
+    await expect(ask(seller.mandate)).rejects.toThrow("same side as ours");
+    await expect(ask(buyer.mandate, `${url}/nowhere`)).rejects.toThrow("there is nothing at");
+    for (const server of open.splice(0)) await new Promise((done) => server.close(done));
+    await expect(ask()).rejects.toThrow(`nobody answers at ${url}`);
   });
 });
 
