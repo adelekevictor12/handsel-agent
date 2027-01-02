@@ -440,6 +440,39 @@ describe("when two things happen at once", () => {
   });
 });
 
+describe("an owner who calls their agent back", () => {
+  it("ends all the talks, and nobody is told that there was a bargain", async () => {
+    const here = market({}, {});
+    const all = here.sellers.map((who) => honest(here, who));
+    const stop = new AbortController();
+    let turns = 0;
+    const done = go(
+      here,
+      all.map(({ talk }) => talk),
+      {
+        signal: stop.signal,
+        onSaid: () => {
+          if (++turns === 6) stop.abort(new Error("the owner stopped it"));
+        },
+      },
+    );
+    await expect(done).rejects.toThrow("the owner stopped it");
+    expect(here.chain.struck).toEqual([]);
+    for (const { heard } of all) {
+      expect(heard.at(-1)).toMatchObject({ walked: true });
+      expect(heard.at(-1)?.text).not.toContain("struck");
+    }
+  });
+
+  it("does not even start when it is too late", async () => {
+    const here = market({});
+    const { talk, heard } = honest(here, here.sellers[0] as Player);
+    const signal = AbortSignal.abort(new Error("the owner stopped it"));
+    await expect(go(here, [talk], { signal })).rejects.toThrow("the owner stopped it");
+    expect(heard).toEqual([]);
+  });
+});
+
 describe("more room from the owner", () => {
   /** An owner who gives their limit in stages, and how often they were asked. */
   function owner(here: Market, shares: number[]) {

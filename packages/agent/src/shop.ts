@@ -42,6 +42,8 @@ export interface ShopOptions<T extends Talk> {
    * beat the first good offer, unless it runs out sooner. A minute if left out.
    */
   waitMs?: number;
+  /** Calls our agent back. The others are told, and our signed offers run out by themselves. */
+  signal?: AbortSignal;
   onSaid?: (talk: T, said: { by: "us"; step: Step } | { by: "them"; turn: Turn }) => void;
   /** A talk ended without a bargain. With an error if something went wrong in it. */
   onEnd?: (talk: T, problem?: Error) => void;
@@ -55,18 +57,19 @@ const LEDGER_MS = 5_000;
 const STRIKE_MS = 60_000;
 /** How long to wait for somebody to take note that it is over. */
 const GOODBYE_MS = 5_000;
-const CLOSED = "This is no longer on the table. Thank you for your time.";
+const LEAVING = "I have to stop here. Thank you for your time.";
 
 const asError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
 /**
  * Haggle in all the talks at once. Resolves to the one bargain, or to nothing when
- * every talk ended without one. Throws if our own mandate was closed meanwhile.
+ * every talk ended without one. Throws if our own mandate was closed meanwhile, or if
+ * the signal says to stop.
  */
 export async function shopAround<T extends Talk>(
   seat: OpenSeat,
   talks: readonly T[],
-  { speaker, askOwner, waitMs = 60_000, onSaid, onEnd }: ShopOptions<T>,
+  { speaker, askOwner, waitMs = 60_000, signal, onSaid, onEnd }: ShopOptions<T>,
 ): Promise<Deal<T> | undefined> {
   const { chain, mine, plan } = seat;
   let { authority } = seat;
@@ -269,6 +272,10 @@ export async function shopAround<T extends Talk>(
     }
   }
 
+  const callBack = () => fail(asError(signal?.reason));
+  if (signal?.aborted) throw asError(signal.reason);
+  signal?.addEventListener("abort", callBack);
+
   const ends = talks.map(async (talk) => {
     let problem: Error | undefined;
     try {
@@ -292,11 +299,12 @@ export async function shopAround<T extends Talk>(
     deal = await Promise.race([finished, Promise.all(ends).then(() => undefined)]);
     return deal;
   } finally {
+    signal?.removeEventListener("abort", callBack);
     stop.abort();
     for (const timer of [...timers, ...patience.values()]) clearTimeout(timer);
     for (const { settle } of hand.values()) settle(false);
     for (const { go } of queue.values()) go();
-    const text = deal ? ELSEWHERE : CLOSED;
+    const text = deal ? ELSEWHERE : LEAVING;
     const others = [...open].filter((talk) => talk !== deal?.talk);
     await Promise.all(others.map((talk) => goodbye(talk, { text, walked: true })));
   }
