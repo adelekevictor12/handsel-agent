@@ -121,6 +121,24 @@ export const sellerPlan: Plan = {
 export const buyerLimits: Numbers = { price: 1537, deposit: 43, days: 29 };
 export const sellerLimits: Numbers = { price: 1213, deposit: 17, days: 8 };
 
+/** An agent facing another one, with any part of its seat swapped out. */
+export function sitDown(chain: FakeChain, me: Player, them: Player, swap: Partial<Seat> = {}) {
+  const { first, ask } = inStages(me.secret, me.plan.hope);
+  return new Negotiator({
+    chain,
+    signer: me.signer,
+    mine: me.mandate,
+    theirs: them.mandate,
+    authority: first,
+    askOwner: ask,
+    plan: me.plan,
+    speaker: template,
+    token: xlm,
+    brief: BRIEF,
+    ...swap,
+  });
+}
+
 /** A buyer and a seller facing each other, with any part of either seat swapped out. */
 export function table(
   change: { buy?: Partial<Seat>; sell?: Partial<Seat>; buyerLimits?: Numbers } = {},
@@ -129,30 +147,23 @@ export function table(
   const buyer = player("buy", 1, change.buyerLimits ?? buyerLimits, buyerPlan);
   const seller = player("sell", 2, sellerLimits, sellerPlan);
   chain.mandates.set(1, buyer.mandate).set(2, seller.mandate);
-  const sit = (me: Player, them: Player, swap: Partial<Seat> = {}) => {
-    const { first, ask } = inStages(me.secret, me.plan.hope);
-    return new Negotiator({
-      chain,
-      signer: me.signer,
-      mine: me.mandate,
-      theirs: them.mandate,
-      authority: first,
-      askOwner: ask,
-      plan: me.plan,
-      speaker: template,
-      token: xlm,
-      brief: BRIEF,
-      ...swap,
-    });
-  };
   return {
     chain,
     buyer,
     seller,
-    buy: sit(buyer, seller, change.buy),
-    sell: sit(seller, buyer, change.sell),
+    buy: sitDown(chain, buyer, seller, change.buy),
+    sell: sitDown(chain, seller, buyer, change.sell),
   };
 }
 
 /** Everything an owner would allow, at once. */
 export const allOf = (who: Player): Authority => Authority.grant(who.secret, who.limits);
+
+/** A small repeatable random number generator, so a failure can be replayed. */
+export function dice(seed: number) {
+  let s = seed;
+  return (low: number, high: number) => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return low + Math.floor((s / 2 ** 32) * (high - low + 1));
+  };
+}

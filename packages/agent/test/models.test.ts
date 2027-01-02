@@ -62,6 +62,11 @@ describe("the prompt", () => {
     expect(turnPrompt(situation)).not.toMatch(/authority|limit of|at most|at least/i);
     expect(systemPrompt("sell")).toContain("You speak for a seller");
   });
+
+  it("mentions a better offer only when there is one", () => {
+    expect(turnPrompt(situation)).not.toContain("Somebody else");
+    expect(turnPrompt({ ...situation, rival: true })).toContain("Somebody else has made you");
+  });
 });
 
 describe("Claude", () => {

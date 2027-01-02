@@ -48,6 +48,8 @@ export interface Table {
   theirs?: Numbers | undefined;
   /** Our own last offer. */
   ours?: Numbers | undefined;
+  /** An offer from somebody else that we could take right now. This talk has to beat it. */
+  rival?: Numbers | undefined;
 }
 
 export type Move = { kind: "accept" } | { kind: "offer"; menu: Option[] } | { kind: "walk" };
@@ -192,11 +194,18 @@ export function decide(
   round: number,
   table: Table = {},
 ): Move {
-  const { theirs } = table;
-  const aim = goal(plan, round);
+  const { theirs, rival } = table;
+  const floor = rival ? worth(side, plan, edge, rival) : Number.NEGATIVE_INFINITY;
+  const aim = Math.max(goal(plan, round), floor);
   if (theirs && within(side, edge, theirs) && worth(side, plan, edge, theirs) >= aim) {
     return { kind: "accept" };
   }
   if (round >= plan.rounds) return { kind: "walk" };
-  return { kind: "offer", menu: menu(side, plan, edge, aim, table) };
+  const options = menu(side, plan, edge, aim, table);
+  // An offer of ours that they have not taken is already worth less to us than what
+  // somebody else offers. They will not go below it, and we do not take back ground.
+  if (options.every(({ numbers }) => worth(side, plan, edge, numbers) < floor - 1e-9)) {
+    return { kind: "walk" };
+  }
+  return { kind: "offer", menu: options };
 }

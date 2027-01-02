@@ -27,6 +27,8 @@ export interface Situation {
   ours?: Spoken | undefined;
   /** The other side's latest offer. */
   theirs?: Spoken | undefined;
+  /** We could take a better offer than theirs from somebody else right now. */
+  rival?: boolean | undefined;
   /** The conversation so far, oldest first. */
   said: { by: "us" | "them"; text: string }[];
 }
@@ -106,8 +108,11 @@ export const template: Speaker = {
 
 /** The template's words for one option. */
 export function say(situation: Situation, choice: number): string {
-  const { side, move, options, ours, theirs } = situation;
+  const { side, move, options, ours, theirs, rival } = situation;
   const option = options[choice];
+  if (rival && (move === "walk" || !option)) {
+    return "Somebody else has made me a better offer. Thank you for your time.";
+  }
   if (move === "walk" || !option) {
     return "I have gone as far as I am allowed to go. Thank you for your time.";
   }
@@ -125,7 +130,7 @@ export function say(situation: Situation, choice: number): string {
   const rest = PARTS.filter((part) => !met.includes(part));
   const moved = rest.filter((part) => option[part] !== ours[part]);
   const words = (parts: readonly Part[], phrase: Phrase) => parts.map((p) => phrase[p](option[p]));
-  const sentences: string[] = [];
+  const sentences = rival ? ["Somebody else has made me a better offer."] : [];
   if (moved.length > 0) sentences.push(`I can ${list(words(moved, MOVES[side]))}.`);
   if (met.length > 0) {
     sentences.push(`${list(words(met, NAMES))} ${met.length > 1 ? "are" : "is"} fine with me.`);

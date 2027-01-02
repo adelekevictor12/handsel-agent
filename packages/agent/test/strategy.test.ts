@@ -1,6 +1,7 @@
 import type { Numbers, Side } from "@handpenny/sdk";
 import { describe, expect, it } from "vitest";
 import { decide, goal, menu, type Plan, within, worth } from "../src/strategy.ts";
+import { dice } from "./fake.ts";
 
 const buyer: Plan = {
   hope: { price: 1000, deposit: 10, days: 7 },
@@ -16,15 +17,6 @@ const seller: Plan = {
   pace: "steady",
 };
 const sellerEdge: Numbers = { price: 1200, deposit: 20, days: 7 };
-
-/** A small repeatable random number generator, so a failure can be replayed. */
-function dice(seed: number) {
-  let s = seed;
-  return (low: number, high: number) => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return low + Math.floor((s / 2 ** 32) * (high - low + 1));
-  };
-}
 
 /** A random plan with room to move, for either side. */
 function randomSeat(side: Side, roll: ReturnType<typeof dice>): { plan: Plan; edge: Numbers } {
@@ -151,6 +143,34 @@ describe("decide", () => {
 
   it("walks away once its rounds are used up", () => {
     expect(decide("buy", buyer, buyerEdge, 8, { theirs: seller.hope })).toEqual({ kind: "walk" });
+  });
+});
+
+describe("with an offer from somebody else in hand", () => {
+  const rival = { price: 1100, deposit: 20, days: 14 };
+  const has = worth("buy", buyer, buyerEdge, rival);
+
+  it("takes only what is at least as good", () => {
+    const better = { ...rival, price: 1099 };
+    const worse = { ...rival, price: 1101 };
+    expect(decide("buy", buyer, buyerEdge, 8, { theirs: better, rival }).kind).toBe("accept");
+    expect(decide("buy", buyer, buyerEdge, 8, { theirs: worse, rival }).kind).toBe("walk");
+    expect(decide("buy", buyer, buyerEdge, 8, { theirs: worse }).kind).toBe("accept");
+  });
+
+  it("offers nothing that is worth less", () => {
+    const move = decide("buy", buyer, buyerEdge, 6, { theirs: seller.hope, rival });
+    if (move.kind !== "offer") throw new Error(move.kind);
+    for (const { numbers } of move.menu) {
+      expect(worth("buy", buyer, buyerEdge, numbers)).toBeGreaterThanOrEqual(has - 1e-9);
+    }
+  });
+
+  it("leaves when its own last offer already went further, and does not take that back", () => {
+    const ours = { price: 1400, deposit: 30, days: 21 };
+    expect(worth("buy", buyer, buyerEdge, ours)).toBeLessThan(has);
+    const table = { theirs: seller.hope, ours, rival };
+    expect(decide("buy", buyer, buyerEdge, 6, table)).toEqual({ kind: "walk" });
   });
 });
 

@@ -108,11 +108,21 @@ describe("the template", () => {
     );
   });
 
+  it("says that somebody else offers more, and not who or how much", () => {
+    const here = { ...situation, rival: true };
+    expect(say({ ...here, options: [offer(1250, 20, 14)] }, 0)).toBe(
+      "Somebody else has made me a better offer. I can go up to 1,250 XLM and wait 14 days. The deposit stays at 20%.",
+    );
+    expect(say({ ...here, move: "walk", options: [] }, 0)).toBe(
+      "Somebody else has made me a better offer. Thank you for your time.",
+    );
+  });
+
   it("always passes the guard itself", async () => {
     for (const side of ["buy", "sell"] as const) {
       for (const move of ["open", "counter", "accept", "walk"] as const) {
         const options = move === "walk" ? [] : situation.options;
-        const here = { ...situation, side, move, options };
+        const here = { ...situation, side, move, options, rival: side === "sell" };
         for (let choice = 0; choice < Math.max(1, options.length); choice++) {
           expect(check({ choice, text: say(here, choice) }, here).replaced).toBeUndefined();
         }

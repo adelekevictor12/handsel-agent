@@ -20,7 +20,8 @@ const offer = (o: Spoken) => `${o.price}, ${o.deposit} up front, delivery within
 /** Keep a stranger from closing our tags and writing outside them. */
 const quoted = (text: string) => text.replaceAll("<", "‹").replaceAll(">", "›");
 
-export function turnPrompt({ brief, move, options, ours, theirs, said }: Situation): string {
+export function turnPrompt(situation: Situation): string {
+  const { brief, move, options, ours, theirs, rival, said } = situation;
   const parts: string[] = [];
   if (brief) parts.push(`The goods:\n<goods>${quoted(brief)}</goods>`);
   if (said.length > 0) {
@@ -29,6 +30,11 @@ export function turnPrompt({ brief, move, options, ours, theirs, said }: Situati
   }
   if (ours) parts.push(`Your last offer: ${offer(ours)}.`);
   if (theirs) parts.push(`Their latest offer: ${offer(theirs)}.`);
+  if (rival) {
+    parts.push(
+      "Somebody else has made you a better offer than theirs. You may say so, but not who, and not how much better.",
+    );
+  }
   switch (move) {
     case "open":
     case "counter":
