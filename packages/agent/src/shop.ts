@@ -8,8 +8,19 @@
  * - Their first offer that is good enough is kept in hand, and the others have to beat it.
  * - Ours go out in order. Nobody is offered something that is worse for our owner while
  *   somebody else can still be offered something better.
+ *
+ * Somebody may also have left a signed offer, on the board for example. It does not move,
+ * so there is nothing to say to them. It is in hand from the start if it is good enough.
+ * If it is not, the owner is asked about it once all the talks have come to nothing.
  */
-import { type Authority, type Mandate, type Numbers, type Offer, readOffer } from "@handpenny/sdk";
+import {
+  type Authority,
+  encodeOffer,
+  type Mandate,
+  type Numbers,
+  type Offer,
+  readOffer,
+} from "@handpenny/sdk";
 import { ELSEWHERE, Negotiator, type Step, type Turn } from "./negotiator.ts";
 import type { Request } from "./owner.ts";
 import { fate, type OpenSeat } from "./seat.ts";
@@ -23,8 +34,18 @@ export interface Talk {
   say(turn: Turn, signal: AbortSignal): Promise<Turn>;
 }
 
+/** An offer that somebody signed and left for us. Check it first, with `checkOffer`. */
+export interface Standing {
+  /** The mandate it was made for. */
+  theirs: Mandate;
+  offer: Offer;
+}
+
+/** Somebody we could strike a bargain with. */
+export type Other = Talk | Standing;
+
 /** A bargain, read from the chain. */
-export interface Deal<T extends Talk = Talk> {
+export interface Deal<T extends Other = Other> {
   bargain: number;
   talk: T;
   /** Who took whose offer. */
@@ -33,13 +54,14 @@ export interface Deal<T extends Talk = Talk> {
   hash?: string;
 }
 
-export interface ShopOptions<T extends Talk> {
+export interface ShopOptions<T extends Other> {
   speaker: Speaker;
   /** Asked once for all the talks. Not asked while there is an offer in hand. */
   askOwner?: (request: Request, talk: T) => Promise<Authority | undefined>;
   /**
    * How long everybody waits for an agent that is slow, and how long the others get to
-   * beat the first good offer, unless it runs out sooner. A minute if left out.
+   * beat the first good offer that came up in a talk, unless it runs out sooner. A minute
+   * if left out. An offer that was left for us does not start this clock.
    */
   waitMs?: number;
   /** Calls our agent back. The others are told, and our signed offers run out by themselves. */
@@ -55,18 +77,29 @@ const SAME = 0.02;
 const LEDGER_MS = 5_000;
 /** Time to keep for striking, in case ledgers close faster, or the first try fails. */
 const STRIKE_MS = 60_000;
+/** Timers cannot run for longer. Almost 25 days. */
+const LONGEST_MS = 2 ** 31 - 1;
 /** How long to wait for somebody to take note that it is over. */
 const GOODBYE_MS = 5_000;
 const LEAVING = "I have to stop here. Thank you for your time.";
+/** What `onSaid` gets for an offer that was left for us. */
+const LEFT = "(left this offer)";
 
 const asError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
+
+const numbersOf = ({ terms: { price, deposit, days } }: Offer): Numbers => ({
+  price,
+  deposit,
+  days,
+});
+const stands = (talk: Other): talk is Standing => "offer" in talk;
 
 /**
  * Haggle in all the talks at once. Resolves to the one bargain, or to nothing when
  * every talk ended without one. Throws if our own mandate was closed meanwhile, or if
  * the signal says to stop.
  */
-export async function shopAround<T extends Talk>(
+export async function shopAround<T extends Other>(
   seat: OpenSeat,
   talks: readonly T[],
   { speaker, askOwner, waitMs = 60_000, signal, onSaid, onEnd }: ShopOptions<T>,
@@ -79,7 +112,7 @@ export async function shopAround<T extends Talk>(
   const negotiators: Negotiator[] = [];
   /** Talks that have not ended, and those of them that may still bring a better offer. */
   const open = new Set(talks);
-  const moving = new Set(talks);
+  const moving = new Set(talks.filter((talk) => !stands(talk)));
   /** Offers that are good enough to take, in the order they came. */
   const hand = new Map<T, InHand<T>>();
   /** Offers of ours that wait for their turn. */
@@ -130,6 +163,7 @@ export async function shopAround<T extends Talk>(
       go();
       const giveUp = () => {
         slow.add(talk);
+        choose();
         flow();
       };
       patience.set(talk, setTimeout(giveUp, waitMs));
@@ -153,14 +187,15 @@ export async function shopAround<T extends Talk>(
   /** Strike the best offer, once nobody can beat it any more or time is up. */
   function choose(): void {
     const choice = best();
-    if (over || striking || !choice || (moving.size > 0 && !late)) return;
+    const coming = [...moving].some((talk) => !slow.has(talk));
+    if (over || striking || !choice || (coming && !late)) return;
     striking = choice.talk;
     tried.add(striking);
     choice.settle(true);
   }
 
   /** The others get a while to beat an offer, but not so long that it runs out. */
-  async function limit(offer: Offer): Promise<void> {
+  async function limit(offer: Offer, most: number): Promise<void> {
     const left = await chain.clock().then(
       ({ ledger }) => (readOffer(offer, chain.network).expiresLedger - ledger) * LEDGER_MS,
       () => 0,
@@ -170,19 +205,18 @@ export async function shopAround<T extends Talk>(
       late = true;
       choose();
     };
-    timers.push(setTimeout(timeIsUp, Math.max(0, Math.min(waitMs, left - STRIKE_MS))));
+    timers.push(setTimeout(timeIsUp, Math.max(0, Math.min(most, left - STRIKE_MS))));
   }
 
   const keep = (talk: T, offer: Offer) =>
     new Promise<boolean>((settle) => {
       if (over) return settle(false);
-      const { price, deposit, days } = offer.terms;
-      hand.set(talk, { talk, numbers: { price, deposit, days }, settle });
+      hand.set(talk, { talk, numbers: numbersOf(offer), settle });
       moving.delete(talk);
       awake(talk);
       choose();
       flow();
-      if (moving.size > 0) void limit(offer);
+      if (moving.size > 0) void limit(offer, stands(talk) ? LONGEST_MS : waitMs);
     });
 
   /** The bargain that our mandate led to, from the chain. Nothing while it is open. */
@@ -224,7 +258,38 @@ export async function shopAround<T extends Talk>(
     return answer;
   }
 
-  async function haggle(talk: T): Promise<void> {
+  /** Resolves when nobody is haggling any more. */
+  let fallSilent: () => void = () => undefined;
+  const silence = new Promise<void>((resolve) => {
+    fallSilent = resolve;
+  });
+
+  /** Somebody left an offer. Take it, unless the talks bring a better one. */
+  async function weigh(talk: T & Standing): Promise<void> {
+    const { offer } = talk;
+    const numbers = numbersOf(offer);
+    onSaid?.(talk, { by: "them", turn: { text: LEFT, offer: encodeOffer(offer) } });
+    const fits = () => within(mine.side, authority.numbers, numbers);
+    if (!fits()) {
+      // The others may get there without more room from our owner.
+      await silence;
+      if (over) return;
+      await ask({ theirs: numbers, edge: authority.numbers, left: 0 }, talk);
+      if (!fits()) return;
+    }
+    if (!(await keep(talk, offer))) return;
+    try {
+      const { id, hash } = await chain.strike(seat.signer, offer, authority);
+      finish({ bargain: id, hash, talk, by: "us" });
+    } catch (error) {
+      // Perhaps somebody has just taken an offer of ours.
+      const deal = await outcome(1);
+      if (!deal) throw error;
+      finish(deal);
+    }
+  }
+
+  async function haggle(talk: T & Talk): Promise<void> {
     const negotiator = new Negotiator({
       ...seat,
       authority,
@@ -276,10 +341,13 @@ export async function shopAround<T extends Talk>(
   if (signal?.aborted) throw asError(signal.reason);
   signal?.addEventListener("abort", callBack);
 
-  const ends = talks.map(async (talk) => {
+  // If the owner has to be asked about offers that were left, begin with the best.
+  const standing = talks.filter((talk): talk is T & Standing => stands(talk));
+  standing.sort((a, b) => value(numbersOf(b.offer)) - value(numbersOf(a.offer)));
+  const ends = [...talks.filter((talk) => !stands(talk)), ...standing].map(async (talk) => {
     let problem: Error | undefined;
     try {
-      await haggle(talk);
+      await (stands(talk) ? weigh(talk) : haggle(talk as T & Talk));
     } catch (error) {
       if (error instanceof Closed) fail(error);
       problem = asError(error);
@@ -292,7 +360,9 @@ export async function shopAround<T extends Talk>(
     onEnd?.(talk, problem);
     choose();
     flow();
+    if (![...open].some((each) => !stands(each))) fallSilent();
   });
+  if (talks.every(stands)) fallSilent();
 
   let deal: Deal<T> | undefined;
   try {
@@ -304,9 +374,12 @@ export async function shopAround<T extends Talk>(
     for (const timer of [...timers, ...patience.values()]) clearTimeout(timer);
     for (const { settle } of hand.values()) settle(false);
     for (const { go } of queue.values()) go();
+    fallSilent();
     const text = deal ? ELSEWHERE : LEAVING;
     const others = [...open].filter((talk) => talk !== deal?.talk);
-    await Promise.all(others.map((talk) => goodbye(talk, { text, walked: true })));
+    await Promise.all(
+      others.map((talk) => (stands(talk) ? undefined : goodbye(talk, { text, walked: true }))),
+    );
   }
 }
 

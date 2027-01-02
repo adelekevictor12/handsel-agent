@@ -7,7 +7,7 @@ import { type Negotiator, offerIn, type Step, type Turn } from "../src/negotiato
 import { inStages, type Request } from "../src/owner.ts";
 import type { OpenSeat } from "../src/seat.ts";
 import { haggleServer } from "../src/server.ts";
-import { type ShopOptions, shopAround, type Talk } from "../src/shop.ts";
+import { type Other, type ShopOptions, type Standing, shopAround, type Talk } from "../src/shop.ts";
 import { template } from "../src/speaker.ts";
 import { type Plan, worth } from "../src/strategy.ts";
 import { talkAt } from "../src/wire.ts";
@@ -97,7 +97,7 @@ const odd = (who: Player, say: Talk["say"]) => {
   return { talk, heard };
 };
 
-async function go(here: Market, talks: Talk[], options: Partial<ShopOptions<Talk>> = {}) {
+async function go(here: Market, talks: Other[], options: Partial<ShopOptions<Other>> = {}) {
   const log: Heard[] = [];
   const ends = new Map<number, Error | undefined>();
   const deal = await shopAround(here.seat, talks, {
@@ -292,6 +292,176 @@ describe("haggling with several agents at once", () => {
     const here = market({});
     const { talk } = honest(here, here.sellers[0] as Player);
     await expect(go(here, [talk, { ...talk }])).rejects.toThrow("the same mandate");
+  });
+});
+
+describe("an offer that somebody left", () => {
+  /** What this seller left on the board. */
+  async function left(
+    { chain, buyer }: Market,
+    { mandate: theirs, signer, secret }: Player,
+    numbers: Partial<Numbers>,
+    life = 10_000,
+  ): Promise<Standing> {
+    const terms = { price: 1400, deposit: 20, days: 14, ...numbers };
+    const full = Authority.grant({ ...secret, limits: secret.limits }, secret.limits);
+    const { ledger } = await chain.clock();
+    const ids = { buy: buyer.mandate.id, sell: theirs.id };
+    return { theirs, offer: await chain.offer(signer, { ...ids, ...terms }, full, ledger + life) };
+  }
+  const nth = ({ sellers }: Market, i: number) => sellers[i] as Player;
+  /** The buyer's agent may only go this far at first. */
+  const upTo = (here: Market, price: number) => {
+    here.seat.authority = Authority.grant(here.buyer.secret, { price, deposit: 30, days: 20 });
+  };
+
+  it("is taken when nobody who is there can do better", async () => {
+    const here = market({ limits: { price: 1400 } }, {});
+    const standing = await left(here, nth(here, 1), { price: 1250 });
+    const { talk, heard } = honest(here, nth(here, 0));
+    const { deal, log } = await go(here, [talk, standing]);
+    expect(deal).toEqual({ bargain: 1, talk: standing, by: "us", hash: "ab".repeat(32) });
+    expect(here.chain.struck[0]).toMatchObject({ sell: 3, price: 1250 });
+    expect(heard.at(-1)).toMatchObject({ walked: true });
+    // It is shown once, and nothing is said to somebody who is not there.
+    const theirs = log.filter(({ from }) => from === 3);
+    expect(theirs).toMatchObject([{ by: "them", turn: { text: "(left this offer)" } }]);
+    expect(decodeOffer(theirs[0]?.turn.offer ?? "").terms.price).toBe(1250);
+  });
+
+  it("is what the others have to beat", async () => {
+    const here = market({ limits: { price: 1000 } }, {});
+    const standing = await left(here, nth(here, 1), { price: 1300 });
+    const { talk } = honest(here, nth(here, 0));
+    const { deal, log } = await go(here, [standing, talk]);
+    expect(deal?.talk).toBe(talk);
+    const floor = value(here, standing.offer.terms);
+    expect(value(here, here.chain.struck[0] as Numbers)).toBeGreaterThanOrEqual(floor - 1e-9);
+    for (const { step } of log) {
+      if (step?.turn.offer && step.numbers) {
+        expect(value(here, step.numbers)).toBeGreaterThanOrEqual(floor - 1e-9);
+      }
+    }
+  });
+
+  it("is enough on its own, and the best of them is taken", async () => {
+    const here = market({}, {}, {});
+    const all = await Promise.all(
+      [1400, 1250, 1300].map((price, i) => left(here, nth(here, i), { price })),
+    );
+    const { deal } = await go(here, all);
+    expect(deal?.talk).toBe(all[1]);
+    expect(here.chain.struck).toHaveLength(1);
+  });
+
+  it("is no reason to ask the owner before the talks have come to nothing", async () => {
+    const here = market({ limits: { price: 1500 } }, {}, {});
+    upTo(here, 1200);
+    const dearer = await left(here, nth(here, 1), { price: 1390 });
+    const cheaper = await left(here, nth(here, 2), { price: 1290 });
+    const { talk } = honest(here, nth(here, 0));
+    const asked: { request: Request; talk: Other }[] = [];
+    const order: string[] = [];
+    const { deal } = await go(here, [dearer, talk, cheaper], {
+      onEnd: ({ theirs }) => order.push(`end ${theirs.id}`),
+      askOwner: async (request, about) => {
+        if (about === talk) return undefined;
+        order.push(`ask ${about.theirs.id}`);
+        asked.push({ request, talk: about });
+        return Authority.grant(here.buyer.secret, request.theirs);
+      },
+    });
+    // The cheaper one first, and then there is no need to ask about the other one.
+    expect(order.slice(0, 2)).toEqual(["end 2", "ask 4"]);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.request).toMatchObject({ theirs: { price: 1290 }, left: 0 });
+    expect(asked[0]?.request.edge).toMatchObject({ price: 1200 });
+    expect(deal?.talk).toBe(cheaper);
+  });
+
+  it("stays where it is when the owner says no", async () => {
+    const here = market({}, {});
+    upTo(here, 1200);
+    const all = await Promise.all(
+      [1290, 1390].map((price, i) => left(here, nth(here, i), { price })),
+    );
+    const askOwner = vi.fn(async () => undefined);
+    const { deal, ends } = await go(here, all, { askOwner });
+    expect(deal).toBeUndefined();
+    expect(here.chain.struck).toEqual([]);
+    // Whoever says no to 1,290 does not want to hear about 1,390.
+    expect(askOwner).toHaveBeenCalledTimes(1);
+    expect([...ends.values()]).toEqual([undefined, undefined]);
+  });
+
+  it("is followed by the next one when it cannot be struck", async () => {
+    const here = market({}, {});
+    const all = await Promise.all(
+      [1250, 1300].map((price, i) => left(here, nth(here, i), { price })),
+    );
+    const strike = here.chain.strike;
+    here.chain.strike = async (taker, offer, authority) => {
+      if (offer.terms.price === 1250) throw new Error("the seller's account is frozen");
+      return strike(taker, offer, authority);
+    };
+    const { deal, ends } = await go(here, all);
+    expect(ends.get(2)?.message).toContain("frozen");
+    expect(deal?.talk).toBe(all[1]);
+  });
+
+  it("is not kept waiting by somebody who says nothing", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const here = market({}, {});
+    const standing = await left(here, nth(here, 1), { price: 1300 });
+    const silent = odd(nth(here, 0), (turn, stop) =>
+      turn.walked
+        ? Promise.resolve({ text: "" })
+        : new Promise((_, no) => stop.addEventListener("abort", () => no(stop.reason))),
+    );
+    const start = Date.now();
+    const done = go(here, [silent.talk, standing], { waitMs: 20_000 });
+    while (here.chain.struck.length === 0) await vi.advanceTimersByTimeAsync(1_000);
+    expect(Date.now() - start).toBeLessThanOrEqual(21_000);
+    vi.useRealTimers();
+    expect((await done).deal?.talk).toBe(standing);
+  });
+
+  it("gives the others their time, and is taken before it runs out", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    // Takes 15 seconds for each answer, and would go on for more than two minutes.
+    const slow = (here: Market) => later(honest(here, nth(here, 0)).talk, () => 15_000);
+    const time = async (life: number) => {
+      const here = market({ limits: { price: 1450 }, plan: { rounds: 12 } }, {});
+      here.seat.plan = { ...here.seat.plan, rounds: 12 };
+      const standing = await left(here, nth(here, 1), { price: 1300 }, life);
+      const start = Date.now();
+      const done = go(here, [slow(here), standing], { waitMs: 20_000 });
+      while (here.chain.struck.length === 0) await vi.advanceTimersByTimeAsync(1_000);
+      const took = Date.now() - start;
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect((await done).deal?.talk).toBe(standing);
+      return took;
+    };
+    expect(await time(10_000)).toBeGreaterThan(60_000);
+    // 30 ledgers are 150 seconds, and a minute of it is kept for striking.
+    expect(await time(30)).toBeLessThan(92_000);
+  }, 15_000);
+
+  it("is forgotten when somebody takes an offer of ours in the meantime", async () => {
+    const here = market({}, {});
+    const standing = await left(here, nth(here, 1), { price: 1300 });
+    const strike = here.chain.strike;
+    const { talk } = honest(here, nth(here, 0));
+    here.chain.strike = async () => {
+      const [mine, theirs] = [here.buyer.mandate, nth(here, 0).mandate];
+      mine.state = { kind: "struck", bargain: 7 };
+      theirs.state = { kind: "struck", bargain: 7 };
+      here.chain.strike = strike;
+      throw new Refused(8);
+    };
+    const { deal } = await go(here, [talk, standing]);
+    expect(deal).toMatchObject({ bargain: 7, by: "them" });
+    expect(deal?.talk).toBe(talk);
   });
 });
 
