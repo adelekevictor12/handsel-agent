@@ -13,11 +13,11 @@ import { clean } from "../guard.ts";
 import { mcpServer } from "../mcp.ts";
 import type { Inside, Turn } from "../negotiator.ts";
 import type { Request } from "../owner.ts";
-import { fate, findPartner, type OpenSeat, takeSeat } from "../seat.ts";
+import { fate, type OpenSeat, takeSeat } from "../seat.ts";
 import { haggleServer } from "../server.ts";
 import { shopAround, type Talk } from "../shop.ts";
 import { inWords, type Speaker } from "../speaker.ts";
-import { greet, talkAt } from "../wire.ts";
+import { approach } from "../wire.ts";
 import { dim, line, strong } from "./print.ts";
 
 async function sit(handpenny: Handpenny, path: string): Promise<OpenSeat> {
@@ -125,16 +125,6 @@ const askAtKeyboard =
 /** Another agent, and what to call it. */
 type Stall = Talk & { url: string; name: string };
 
-/** Ask who is at a URL, and whether we can bargain with them at all. */
-async function visit(seat: OpenSeat, url: string): Promise<Stall> {
-  const hello = await greet(url);
-  if (hello.contract !== seat.chain.network.contract) {
-    throw new Error(`${url} uses another contract or network`);
-  }
-  const theirs = await findPartner(seat, hello.mandate);
-  return { ...talkAt(url, theirs, seat.mine.id), name: `#${theirs.id}` };
-}
-
 export async function haggle(
   handpenny: Handpenny,
   path: string,
@@ -145,15 +135,18 @@ export async function haggle(
   const seat = await sit(handpenny, path);
   const stalls: Stall[] = [];
   let problem: unknown;
-  const answers = await Promise.allSettled(urls.map((url) => visit(seat, url)));
+  const answers = await Promise.allSettled(urls.map((url) => approach(seat, url)));
   for (const [i, answer] of answers.entries()) {
     if (answer.status === "rejected") {
       problem ??= answer.reason;
       line(`Left out ${urls[i]}: ${clean((answer.reason as Error).message)}`);
-    } else if (stalls.some(({ name }) => name === answer.value.name)) {
-      line(`Left out ${urls[i]}: ${answer.value.name} is here already`);
+      continue;
+    }
+    const name = `#${answer.value.theirs.id}`;
+    if (stalls.some((stall) => stall.name === name)) {
+      line(`Left out ${urls[i]}: ${name} is here already`);
     } else {
-      stalls.push(answer.value);
+      stalls.push({ ...answer.value, name });
     }
   }
   if (stalls.length === 0) throw problem;
