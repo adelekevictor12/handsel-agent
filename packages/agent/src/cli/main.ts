@@ -13,11 +13,15 @@ const HELP = `handpenny: an agent that haggles inside limits its owner sealed on
   handpenny verify [receipt]         check a demo against the ledger
   handpenny seats [dir]              make two testnet owners and write a seat file for each agent.
                                    --sellers <n> makes up to 5 sellers to choose from
-  handpenny serve --seat <file>      put an agent at a URL (--port, default 8787)
-  handpenny haggle <url> [<url> ...] --seat <file>
+  handpenny board                    what strangers want to buy and sell right now
+  handpenny serve --seat <file>      put an agent at a URL (--port, default 8787).
+                                   --at <https url> says on the board where others reach it,
+                                   and --answer <mandate> tells only the owner of that one
+  handpenny haggle [<url> ...] --seat <file>
                                    send an agent to haggle with the one at a URL, or with
-                                   several at once. It takes the best offer. The others get
-                                   a minute to beat a good one, or --wait <seconds>
+                                   several at once. Without a URL it goes to everybody who
+                                   answered on the board. It takes the best offer. The others
+                                   get a minute to beat a good one, or --wait <seconds>
   handpenny mcp --seat <file>        give your own assistant the seat, over MCP
   handpenny raise <url> <code>       send an agent more authority from its owner
 
@@ -47,6 +51,15 @@ async function connect(rpcUrl: string | undefined): Promise<Handpenny> {
   return new Handpenny(rpcUrl ? { ...TESTNET, rpcUrl } : TESTNET);
 }
 
+/** What `serve` has to put on the board, if anything. */
+function announcement(at: string | undefined, answer: string | undefined) {
+  if (at === undefined && answer === undefined) return undefined;
+  if (at === undefined) throw new Error("--answer also needs --at, the address of the agent");
+  if (answer === undefined) return { at };
+  if (!/^[1-9]\d{0,9}$/.test(answer)) throw new Error("--answer takes the number of a mandate");
+  return { at, answers: Number(answer) };
+}
+
 /** Something the command cannot do without. */
 function need(value: string | undefined, what: string): string {
   if (value === undefined) throw new Error(`this command needs ${what}. Try --help`);
@@ -64,6 +77,8 @@ async function main(): Promise<void> {
     options: {
       seat: { type: "string" },
       port: { type: "string", default: "8787" },
+      at: { type: "string" },
+      answer: { type: "string" },
       sellers: { type: "string", default: "1" },
       wait: { type: "string", default: "60" },
       speaker: { type: "string", default: "template" },
@@ -90,13 +105,15 @@ async function main(): Promise<void> {
         first ?? ".handpenny",
         howMany(values.sellers),
       );
+    case "board":
+      return (await import("./haggle.ts")).board(await chain());
     case "serve": {
       const { serve } = await import("./haggle.ts");
-      return serve(await chain(), seat(), Number(values.port), await speaker());
+      const told = announcement(values.at, values.answer);
+      return serve(await chain(), seat(), Number(values.port), await speaker(), told);
     }
     case "haggle": {
       const { haggle } = await import("./haggle.ts");
-      need(first, "a URL");
       const wait = Number(values.wait);
       if (!(wait >= 0)) throw new Error("--wait takes a number of seconds");
       return haggle(await chain(), seat(), rest, await speaker(), wait * 1000);

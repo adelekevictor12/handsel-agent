@@ -1,4 +1,4 @@
-/** `handpenny serve`, `handpenny haggle` and `handpenny mcp`: one agent, with the other side elsewhere. */
+/** `handpenny serve`, `haggle`, `board` and `mcp`: one agent, with the other side elsewhere. */
 import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
 import {
@@ -7,15 +7,17 @@ import {
   explorerLink,
   type Handpenny,
   type Numbers,
+  readReach,
 } from "@handpenny/sdk";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { whoAnswered } from "../board.ts";
 import { clean } from "../guard.ts";
 import { mcpServer } from "../mcp.ts";
 import type { Inside, Turn } from "../negotiator.ts";
 import type { Request } from "../owner.ts";
 import { fate, type OpenSeat, takeSeat } from "../seat.ts";
 import { haggleServer } from "../server.ts";
-import { shopAround, type Talk } from "../shop.ts";
+import { type Other, shopAround } from "../shop.ts";
 import { inWords, type Speaker } from "../speaker.ts";
 import { approach } from "../wire.ts";
 import { dim, line, strong } from "./print.ts";
@@ -61,12 +63,41 @@ function struck(seat: OpenSeat, bargain: number, hash?: string): void {
   if (hash) print(`  ${explorerLink(seat.chain.network, "tx", hash)}`);
 }
 
+/** What to put on the board about an agent: where it is, and whom it answers. */
+export interface Announcement {
+  at: string;
+  /** The mandate it answers. Left out if it is there for everybody. */
+  answers?: number | undefined;
+}
+
+/** Say on the board where our agent is. */
+async function announce(
+  handpenny: Handpenny,
+  { mine, signer, brief }: OpenSeat,
+  { at, answers }: Announcement,
+): Promise<void> {
+  if (answers !== undefined) {
+    await handpenny.answer(signer, mine.id, answers, at);
+    return line(dim(`The owner of mandate ${answers} finds it on the board.`));
+  }
+  if (mine.onlyWith) {
+    throw new Error("this mandate is for one owner only. Say which one with --answer <mandate>");
+  }
+  if (brief === undefined) throw new Error("the seat file has no brief to put on the board");
+  await handpenny.post(signer, mine.id, { words: brief, reach: at });
+  line(dim("Everybody finds it on the board, and can read what it is about."));
+}
+
 export async function serve(
   handpenny: Handpenny,
   path: string,
   port: number,
   speaker: Speaker,
+  announcement?: Announcement,
 ): Promise<void> {
+  if (announcement && readReach(announcement.at)?.kind !== "agent") {
+    throw new Error("--at takes the https:// address where others can reach this agent");
+  }
   const seat = await sit(handpenny, path);
   const onError = (error: unknown) => print(dim(`(something broke: ${(error as Error).message})`));
   const server = haggleServer({
@@ -89,6 +120,14 @@ export async function serve(
   });
   line(strong(`The agent for mandate ${seat.mine.id} is at http://localhost:${port}`));
   line(dim(`It ${seat.mine.side}s, and speaks with ${speaker.name}. Press Ctrl+C to stop.`));
+  if (announcement) {
+    try {
+      await announce(handpenny, seat, announcement);
+    } catch (error) {
+      server.close();
+      throw error;
+    }
+  }
   line();
 }
 
@@ -101,7 +140,9 @@ const askAtKeyboard =
     line(strong("Your agent needs more room."));
     line(`  ${`${name} wants:`.padEnd(13)} ${words(seat, theirs)}`);
     line(`  It may go to: ${words(seat, edge)}`);
-    line(`  Offers left:  ${left}`);
+    line(
+      left > 0 ? `  Offers left:  ${left}` : "  That is an offer on the board. It does not move.",
+    );
     const keyboard = createInterface({ input: process.stdin, output: process.stdout });
     try {
       for (;;) {
@@ -122,17 +163,11 @@ const askAtKeyboard =
     }
   };
 
-/** Another agent, and what to call it. */
-type Stall = Talk & { url: string; name: string };
+/** Somebody to bargain with, and what to call them. */
+type Stall = Other & { name: string };
 
-export async function haggle(
-  handpenny: Handpenny,
-  path: string,
-  urls: string[],
-  speaker: Speaker,
-  waitMs: number,
-): Promise<void> {
-  const seat = await sit(handpenny, path);
+/** Go to these addresses. Throws what was wrong if there is nobody at any of them. */
+async function visit(seat: OpenSeat, urls: string[]): Promise<Stall[]> {
   const stalls: Stall[] = [];
   let problem: unknown;
   const answers = await Promise.allSettled(urls.map((url) => approach(seat, url)));
@@ -150,8 +185,40 @@ export async function haggle(
     }
   }
   if (stalls.length === 0) throw problem;
+  return stalls;
+}
+
+/** Go to everybody who answered on the board. */
+async function visitBoard(handpenny: Handpenny, { mine }: OpenSeat): Promise<Stall[]> {
+  const stalls: Stall[] = [];
+  for (const { listing, other, problem } of await whoAnswered({ chain: handpenny, mine })) {
+    const name = `#${listing.mandate.id}`;
+    if (other) stalls.push({ ...other, name });
+    else line(`Left out ${name}: ${clean(problem?.message ?? "")}`);
+  }
+  if (stalls.length === 0) {
+    throw new Error(`nobody that we can bargain with has answered mandate ${mine.id} on the board`);
+  }
+  return stalls;
+}
+
+/** Haggle with the agents at these addresses, or with whoever answered on the board. */
+export async function haggle(
+  handpenny: Handpenny,
+  path: string,
+  urls: string[],
+  speaker: Speaker,
+  waitMs: number,
+): Promise<void> {
+  const seat = await sit(handpenny, path);
+  const stalls = await (urls.length > 0 ? visit(seat, urls) : visitBoard(handpenny, seat));
+  let problem: unknown;
   line(strong(`Mandate ${seat.mine.id} ${seat.mine.side}s. ${seat.brief ?? ""}`));
-  for (const { name, url } of stalls) line(dim(`  ${name} is at ${url}`));
+  for (const stall of stalls) {
+    const { name } = stall;
+    if ("url" in stall) line(dim(`  ${name} is at ${stall.url}`));
+    else if ("offer" in stall) line(dim(`  ${name} offers ${words(seat, stall.offer.terms)}`));
+  }
   line();
 
   const many = stalls.length > 1;
@@ -161,7 +228,10 @@ export async function haggle(
     speaker,
     waitMs,
     ...(process.stdin.isTTY ? { askOwner: askAtKeyboard(seat) } : {}),
-    onSaid({ name }, said) {
+    onSaid(stall, said) {
+      // An offer from the board is in the list above already.
+      if ("offer" in stall) return;
+      const { name } = stall;
       if (said.by === "them") return show(seat, name.padEnd(width), said.turn);
       show(seat, us(name).padEnd(width), said.step.turn, said.step.inside);
     },
@@ -183,4 +253,26 @@ export async function haggle(
 /** Nothing may be printed here: standard output carries the protocol. */
 export async function mcp(handpenny: Handpenny, path: string): Promise<void> {
   await mcpServer(await sit(handpenny, path)).connect(new StdioServerTransport());
+}
+
+/** Where somebody without an agent of their own can answer. */
+const SITE = "https://handpenny.github.io/handpenny-app/";
+
+/** What owners are looking for right now. */
+export async function board(handpenny: Handpenny): Promise<void> {
+  const { listings, before } = await handpenny.notices();
+  if (listings.length === 0) return line("There is nothing on the board right now.");
+  const { now } = await handpenny.clock();
+  for (const { notice, mandate } of listings) {
+    const { symbol } = await handpenny.token(mandate.table.token);
+    const hours = Math.max(1, Math.round((mandate.expiresAt - now) / 3600));
+    const left = hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} days`;
+    line(`${strong(`#${mandate.id}`)} ${mandate.side}s: ${clean(notice.words)}`);
+    line(
+      dim(`  Paid in ${clean(symbol)}. Open for ${left}. Answer it: ${SITE}#/join/${mandate.id}`),
+    );
+    const reach = readReach(notice.reach);
+    if (reach?.kind === "agent") line(dim(`  Its agent is at ${reach.url}`));
+  }
+  if (before !== undefined) line(dim("There are more. The site shows all of them."));
 }
