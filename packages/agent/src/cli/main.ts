@@ -11,10 +11,13 @@ const HELP = `handpenny: an agent that haggles inside limits its owner sealed on
   handpenny demo                     two agents haggle and strike a real bargain on testnet,
                                    and a thief is turned away. Takes about a minute
   handpenny verify [receipt]         check a demo against the ledger
-  handpenny seats [dir]              make two testnet owners and write a seat file for each agent
+  handpenny seats [dir]              make two testnet owners and write a seat file for each agent.
+                                   --sellers <n> makes up to 5 sellers to choose from
   handpenny serve --seat <file>      put an agent at a URL (--port, default 8787)
-  handpenny haggle <url> --seat <file>
-                                   send an agent to haggle with the one at a URL
+  handpenny haggle <url> [<url> ...] --seat <file>
+                                   send an agent to haggle with the one at a URL, or with
+                                   several at once. It takes the best offer. The others get
+                                   a minute to beat a good one, or --wait <seconds>
   handpenny mcp --seat <file>        give your own assistant the seat, over MCP
   handpenny raise <url> <code>       send an agent more authority from its owner
 
@@ -50,12 +53,19 @@ function need(value: string | undefined, what: string): string {
   return value;
 }
 
+function howMany(sellers: string): number {
+  if (!/^[1-5]$/.test(sellers)) throw new Error("--sellers takes a number from 1 to 5");
+  return Number(sellers);
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       seat: { type: "string" },
       port: { type: "string", default: "8787" },
+      sellers: { type: "string", default: "1" },
+      wait: { type: "string", default: "60" },
       speaker: { type: "string", default: "template" },
       url: { type: "string" },
       rpc: { type: "string" },
@@ -63,7 +73,8 @@ async function main(): Promise<void> {
       help: { type: "boolean", short: "h", default: false },
     },
   });
-  const [command, first, second] = positionals;
+  const [command, ...rest] = positionals;
+  const [first, second] = rest;
   if (values.help || command === undefined) return line(HELP);
   const seat = () => need(values.seat, "--seat <file>");
   const speaker = () => pickSpeaker(values.speaker, values.url);
@@ -74,14 +85,21 @@ async function main(): Promise<void> {
     case "verify":
       return (await import("./verify.ts")).verify(await chain(), first ?? values.receipt);
     case "seats":
-      return (await import("./seats.ts")).seats(await chain(), first ?? ".handpenny");
+      return (await import("./seats.ts")).seats(
+        await chain(),
+        first ?? ".handpenny",
+        howMany(values.sellers),
+      );
     case "serve": {
       const { serve } = await import("./haggle.ts");
       return serve(await chain(), seat(), Number(values.port), await speaker());
     }
     case "haggle": {
       const { haggle } = await import("./haggle.ts");
-      return haggle(await chain(), seat(), need(first, "a URL"), await speaker());
+      need(first, "a URL");
+      const wait = Number(values.wait);
+      if (!(wait >= 0)) throw new Error("--wait takes a number of seconds");
+      return haggle(await chain(), seat(), rest, await speaker(), wait * 1000);
     }
     case "mcp":
       return (await import("./haggle.ts")).mcp(await chain(), seat());

@@ -171,21 +171,44 @@ async function stock(
   await Promise.all([handpenny.transact(buyer, [trust, buy]), handpenny.transact(seller, [trust])]);
 }
 
+/** An owner and an agent with new keys, and limits that are sealed but not on-chain yet. */
+function person(side: Side, { limits }: Party) {
+  const agentKey = Keypair.random();
+  return {
+    owner: keypairSigner(Keypair.random()),
+    agent: keypairSigner(agentKey),
+    agentKey: agentKey.secret(),
+    ...sealLimits(side, limits),
+  };
+}
+
+/** Let more sellers open a mandate for the same goods, so that a buyer can choose. */
+export async function addSellers(
+  handpenny: Handpenny,
+  like: Mandate,
+  parties: readonly Party[],
+): Promise<Owner[]> {
+  const { table, expiresAt } = like;
+  return Promise.all(
+    parties.map(async (party) => {
+      const { seals, ...seller } = person("sell", party);
+      const { owner, agent } = seller;
+      await Promise.all([owner, agent].map(({ address }) => handpenny.fund(address)));
+      const terms = { agent: agent.address, side: "sell" as const, table, seals, expiresAt };
+      const { id } = await handpenny.open(owner, terms);
+      const mandate = await handpenny.mandate(id);
+      if (!mandate) throw new Error("the mandate did not appear on-chain");
+      return { side: "sell" as const, mandate, ...seller };
+    }),
+  );
+}
+
 export async function setTable(
   handpenny: Handpenny,
   scenario: Scenario,
   options: DemoOptions,
 ): Promise<DemoTable> {
   const { onProgress } = options;
-  const person = (side: Side, { limits }: Party) => {
-    const agentKey = Keypair.random();
-    return {
-      owner: keypairSigner(Keypair.random()),
-      agent: keypairSigner(agentKey),
-      agentKey: agentKey.secret(),
-      ...sealLimits(side, limits),
-    };
-  };
   const people = {
     buy: person("buy", scenario.buyer),
     sell: person("sell", scenario.seller),
