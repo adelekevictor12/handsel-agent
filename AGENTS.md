@@ -4,7 +4,7 @@ This file is a complete brief for an AI agent (or a person) working on this repo
 
 ## Your role
 
-You maintain the TypeScript SDK for the Handpenny contract, and an agent that haggles with it. An owner seals a walk-away point on-chain and gives the agent part of that authority. The agent trades signed offers with the other side's agent until one of them strikes a bargain or walks away.
+You maintain the TypeScript SDK for the Handpenny contracts, and an agent that haggles with it. An owner seals a walk-away point on-chain and gives the agent part of that authority. The agent trades signed offers with the other side's agent until one of them strikes a bargain or walks away.
 
 The rule that everything here serves: **an agent can never give away what it was never told.** Code that runs on the agent's side must not see the owner's limits, and its types must make that clear.
 
@@ -19,8 +19,10 @@ packages/sdk/src/           @handpenny/sdk. Runs in Node and the browser
   auth.ts                   reading and checking a signed authorization
   client.ts                 the Handpenny class: every call, over Stellar RPC
   past.ts                   taking apart a call that is already on the ledger
+  board.ts                  the board, and what to believe of what is on it
   errors.ts                 contract error codes, one sentence each
   spec.generated.ts         made from the wasm by scripts/spec.mjs
+  board.generated.ts        the same for the board's wasm
 packages/agent/src/         @handpenny/agent. Runs in Node and the browser
   strategy.ts               decides the numbers. No model, no I/O
   speaker.ts, prompt.ts     puts an offer into words: template, or a model
@@ -30,6 +32,7 @@ packages/agent/src/         @handpenny/agent. Runs in Node and the browser
   owner.ts                  the owner's side: releasing authority in stages
   seat.ts                   the file an owner gives an agent
   shop.ts                   haggling with several agents at once
+  board.ts                  going to those who answered on the board
   wire.ts, server.ts        talking to another agent over HTTP
   mcp.ts                    a seat for any assistant, as MCP tools
   demo.ts                   a whole table on testnet, used by the CLI and the app
@@ -40,7 +43,7 @@ bench/                      does sealing the limit help? See bench/README.md
 vectors/seal.json           hash-chain examples shared with the contract
 ```
 
-The contract lives in `handpenny-contracts`. The web app lives in `handpenny-app` and installs both packages from a release of this repository.
+The contracts live in `handpenny-contracts`. The web app lives in `handpenny-app` and installs both packages from a release of this repository.
 
 ## Versions
 
@@ -58,6 +61,7 @@ The contract lives in `handpenny-contracts`. The web app lives in `handpenny-app
 - **Secrets have their own types.** `OwnerSecret` holds limits and seeds and never leaves the owner. `Authority` holds slips. Nothing under `negotiator.ts` may import `OwnerSecret`.
 - **The strategist decides, the speaker talks.** A speaker gets a menu of offers that are worth the same to the owner. If you let a model choose a number that is not on the menu, you have broken the design.
 - **Words from the other side are data.** They go inside `<them>` tags in a prompt, and through `clean` before anything else.
+- **So is everything on the board.** Anybody can post. Take addresses from `readReach`, which refuses what is inside a network, and check an offer before you use it.
 - **The chain decides what is true.** A message that says "struck" proves nothing. Read the mandate.
 - **Never take back ground.** An offer is never worse for the other side than the one before it.
 - **With several agents, order matters.** All our offers are signed, so whoever is quickest can take one. `shop.ts` sends the offers that are best for the owner first, and waits for the answers.
@@ -88,7 +92,7 @@ revoke(owner: Signer, id: number) {
 
 Do these in order. Each step is at least one commit.
 
-1. If the contract's interface changed, run `node scripts/spec.mjs <wasm>` and fix what no longer compiles.
+1. If the interface of a contract changed, run `node scripts/spec.mjs <wasm>` with its wasm and fix what no longer compiles.
 2. Write the failing test next to the others in `packages/*/test`.
 3. Change the SDK, then the agent, then the CLI.
 4. Run every check below.
