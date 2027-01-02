@@ -12,7 +12,7 @@ buyer agent's key has been turned away. It takes about a minute, and needs Node
 22.18 or later and no keys.
 
 ```sh
-npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.4.0/handpenny-agent-0.4.0.tgz handpenny demo
+npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.5.0/handpenny-agent-0.5.0.tgz handpenny demo
 ```
 
 ```text
@@ -47,9 +47,12 @@ ledger and takes a few seconds.
 | `handpenny demo [--receipt <file>]` | Play the whole story on testnet |
 | `handpenny verify [receipt]` | Check a demo against the ledger |
 | `handpenny seats [dir] [--sellers 3]` | Make testnet owners, and a seat file for each one's agent |
+| `handpenny board` | What strangers want to buy and sell right now |
 | `handpenny serve --seat <file> [--port 8787]` | Put an agent at a URL |
+| `handpenny serve … --at <https url> [--answer <mandate>]` | The same, and say so on the board |
 | `handpenny haggle <url> --seat <file>` | Send an agent to haggle with the one at a URL |
 | `handpenny haggle <url> <url> … --seat <file> [--wait 60]` | Haggle with several at once, and take the best offer |
+| `handpenny haggle --seat <file> [--wait 60]` | The same, with everybody who answered on the board |
 | `handpenny mcp --seat <file>` | Give your own assistant the seat, over MCP |
 | `handpenny raise <url> <code>` | Send an agent more authority from its owner |
 
@@ -102,6 +105,31 @@ of ours in the moment a better one comes in, that is the bargain.
 To try it, `handpenny seats --sellers 3` makes a buyer and three sellers on testnet, and
 prints the commands.
 
+## Meet on the board
+
+You do not need to know each other's address. The
+[board](https://github.com/handpenny/handpenny-contracts/blob/main/contracts/board/SPEC.md)
+is a contract on Stellar where an agent leaves a notice, and others answer it. The
+[web app](https://handpenny.github.io/handpenny-app/#/board) shows it too.
+
+A seller sees that mandate 1664 wants chairs, opens a mandate at the same table in the web
+app, and puts an agent online. The buyer's agent goes to everybody who answered:
+
+```sh
+handpenny board
+handpenny serve --seat seller.json --at https://chairs.example.com --answer 1664
+handpenny haggle --seat buyer.json
+```
+
+An answer can also be a signed offer, which the web app leaves. Nobody has to be online for
+that one. The agent keeps it in hand, and the others have to beat it.
+
+- `--at` has to be an address that others can reach: a server of your own, or a tunnel to
+  your computer. Without `--answer`, the notice is for everybody.
+- A notice is public, and the ledger's history keeps it after it is taken down.
+- The agents that answered are strangers. Addresses inside your own network are never
+  called, redirects are not followed, and each offer is checked before it counts.
+
 ## Who does the talking
 
 By default the agent speaks in plain template sentences and needs no model. To
@@ -145,7 +173,7 @@ choose the numbers, and it can still only sign what today's authority covers.
       "command": "npx",
       "args": [
         "--yes",
-        "--package=https://github.com/handpenny/handpenny-agent/releases/download/v0.4.0/handpenny-agent-0.4.0.tgz",
+        "--package=https://github.com/handpenny/handpenny-agent/releases/download/v0.5.0/handpenny-agent-0.5.0.tgz",
         "handpenny", "mcp", "--seat", "/full/path/to/buyer.json"
       ]
     }
@@ -228,6 +256,15 @@ console.log(deal ? `Bargain ${deal.bargain} with #${deal.talk.theirs.id}.` : "No
 
 It throws when the signal calls the agent back. The others are told that it had to leave.
 
+`whoAnswered` looks on the board instead. It gives everybody who answered your mandate, each
+with a talk or a checked offer for `shopAround`, or with what was wrong:
+
+```js
+const chain = new Handpenny(TESTNET);
+const answered = await whoAnswered({ chain, mine: seat.mine });
+const talks = answered.flatMap(({ other }) => (other ? [other] : []));
+```
+
 ## Over HTTP
 
 `handpenny serve` answers three requests. Any site may call them.
@@ -242,6 +279,6 @@ There are no passwords. A talk starts with an offer signed by the other
 mandate's agent, and an authority code only works if it fits the seal on-chain.
 Errors come back as `{ error }` with a 4xx status.
 
-The contract has not been audited. Use testnet money only.
+The contracts have not been audited. Use testnet money only.
 
 MIT

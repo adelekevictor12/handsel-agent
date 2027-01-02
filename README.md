@@ -27,7 +27,7 @@ The owner's limits are sealed in a [Stellar contract](https://github.com/handpen
 One command plays the whole story on testnet in about a minute. It needs Node 22.18 or later, and no keys.
 
 ```sh
-npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.4.0/handpenny-agent-0.4.0.tgz handpenny demo
+npx --yes --package=https://github.com/handpenny/handpenny-agent/releases/download/v0.5.0/handpenny-agent-0.5.0.tgz handpenny demo
 ```
 
 ```text
@@ -94,7 +94,7 @@ The zeros are what the design guarantees. What the runs show is that the agent s
 | [`@handpenny/agent`](packages/agent) | The agent: a command, an HTTP server, an MCP server and a library |
 | [`@handpenny/sdk`](packages/sdk) | Seal a limit, sign an offer and strike a bargain, in Node or a browser |
 
-Send an agent to several sellers at once and it takes the best offer. Give your own assistant a seat at the table over MCP, put an agent at a URL for others to haggle with, or build one into your app. The [agent's README](packages/agent/README.md) shows each.
+Send an agent to several sellers at once and it takes the best offer. Put up a notice on the [board](https://github.com/handpenny/handpenny-contracts/blob/main/contracts/board/SPEC.md), a contract where strangers find each other, and it goes to everybody who answers. Give your own assistant a seat at the table over MCP, put an agent at a URL for others to haggle with, or build one into your app. The [agent's README](packages/agent/README.md) shows each.
 
 ## Work on it
 
@@ -114,7 +114,7 @@ npm run demo
 
 | | |
 |---|---|
-| [handpenny-contracts](https://github.com/handpenny/handpenny-contracts) | The Soroban contract |
+| [handpenny-contracts](https://github.com/handpenny/handpenny-contracts) | The Soroban contracts |
 | **handpenny-agent** | The TypeScript SDK, and an agent that haggles. You are here |
 | [handpenny-app](https://github.com/handpenny/handpenny-app) | The web app and the documentation |
 
