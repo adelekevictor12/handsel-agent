@@ -1,4 +1,5 @@
 /** What agents send each other over HTTP, and the caller's end of the line. */
+import type { Mandate } from "@handpenny/sdk";
 import { z } from "zod";
 import type { Negotiator, Step, Turn } from "./negotiator.ts";
 
@@ -23,13 +24,20 @@ const reply = z.object({ turn: turnSchema });
 /** How long to wait for an answer. Striking a bargain takes a few ledgers. */
 const PATIENCE_MS = 120_000;
 
-async function ask<T>(url: string, schema: z.ZodType<T>, payload?: object): Promise<T> {
+async function ask<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  payload?: object,
+  stop?: AbortSignal,
+): Promise<T> {
   const post = payload && {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
   };
-  const response = await fetch(url, { ...post, signal: AbortSignal.timeout(PATIENCE_MS) });
+  const patience = AbortSignal.timeout(PATIENCE_MS);
+  const signal = stop ? AbortSignal.any([stop, patience]) : patience;
+  const response = await fetch(url, { ...post, signal });
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     const { error } = (body ?? {}) as { error?: unknown };
@@ -46,8 +54,19 @@ const at = (url: string, path: string) => `${url.replace(/\/+$/, "")}/${path}`;
 export const greet = (url: string) => ask(at(url, ""), greeting);
 
 /** Say one thing to the agent at a URL. `mandate` is our own. */
-export const say = async (url: string, mandate: number, turn: Turn): Promise<Turn> =>
-  (await ask(at(url, "turn"), reply, { mandate, turn })).turn;
+export const say = async (
+  url: string,
+  mandate: number,
+  turn: Turn,
+  stop?: AbortSignal,
+): Promise<Turn> => (await ask(at(url, "turn"), reply, { mandate, turn }, stop)).turn;
+
+/** A talk with the agent at a URL, for `shopAround`. `mandate` is our own. */
+export const talkAt = (url: string, theirs: Mandate, mandate: number) => ({
+  url,
+  theirs,
+  say: (turn: Turn, stop?: AbortSignal) => say(url, mandate, turn, stop),
+});
 
 /** Give the agent at a URL more room. Only its owner can make a code that works. */
 export const sendAuthority = async (url: string, code: string): Promise<void> => {

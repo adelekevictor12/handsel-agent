@@ -86,6 +86,26 @@ export async function takeSeat(
   return { chain, signer, mine, authority, plan, token, ...(brief === undefined ? {} : { brief }) };
 }
 
+const LOOK_AGAIN_MS = 1_500;
+
+/**
+ * What became of a mandate. Anybody can say that they struck a bargain with it, so this
+ * asks the chain. While it is open, look a few times: the server that they asked can be a
+ * ledger or two ahead of ours.
+ */
+export async function fate(
+  chain: Pick<OpenSeat["chain"], "mandate">,
+  id: number,
+  looks = 4,
+): Promise<Mandate["state"]> {
+  for (let look = 1; ; look++) {
+    const mandate = await chain.mandate(id);
+    if (!mandate) throw new Error(`there is no mandate ${id}`);
+    if (mandate.state.kind !== "open" || look >= looks) return mandate.state;
+    await new Promise((done) => setTimeout(done, LOOK_AGAIN_MS));
+  }
+}
+
 /** Read the other side's mandate, and check that the two can bargain at all. */
 export async function findPartner(
   { chain, mine }: Pick<OpenSeat, "chain" | "mine">,
