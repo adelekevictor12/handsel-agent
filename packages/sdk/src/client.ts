@@ -45,6 +45,7 @@ import { type Found, type PastCall, readPast } from "./past.ts";
 import type { Side } from "./seal.ts";
 import { type Settlement, signSettlement } from "./settlement.ts";
 import { plainText } from "./text.ts";
+import { readToken, type TokenInfo } from "./token.ts";
 
 /** Anything that can pay for and sign a transaction: a key, or a browser wallet. */
 export interface Signer {
@@ -76,12 +77,6 @@ export interface Receipt {
   ledger: number;
   /** What it cost, in stroops (ten-millionths of an XLM). */
   fee: bigint;
-}
-
-export interface TokenInfo {
-  address: string;
-  symbol: string;
-  decimals: number;
 }
 
 export interface Clock {
@@ -200,12 +195,7 @@ export class Handpenny {
         this.#view(address, "symbol", []),
         this.#view(address, "decimals", []),
       ]);
-      const name = String(scValToNative(symbol));
-      return {
-        address,
-        symbol: name === "native" ? "XLM" : name,
-        decimals: Number(scValToNative(decimals)),
-      };
+      return readToken(address, scValToNative(symbol), scValToNative(decimals));
     })();
     this.#tokens.set(address, info);
     info.catch(() => this.#tokens.delete(address));

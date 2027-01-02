@@ -32,3 +32,4 @@ export * from "./settlement.ts";
 /** SHA-256 of the contract code this SDK was made for. */
 export { WASM_HASH } from "./spec.generated.ts";
 export * from "./text.ts";
+export type { TokenInfo } from "./token.ts";
