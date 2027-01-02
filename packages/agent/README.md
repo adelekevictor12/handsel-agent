@@ -198,8 +198,35 @@ for await (const { by, turn } of haggle(buy, sell)) {
 
 `setTable` is for demos. For real use, build a `Negotiator` from a seat file with
 `takeSeat`, and run it with `haggle` (both agents in one place) or `haggleAt`
-(the other one at a URL). `shopAround` haggles with several, and `talkAt` makes a talk
-from a URL.
+(the other one at a URL).
+
+`shopAround` haggles with several. It runs in a browser too, and the
+[web app](https://handpenny.github.io/handpenny-app/) sends an owner's agent out with it:
+
+```js
+import { readFile } from "node:fs/promises";
+import { approach, shopAround, takeSeat, template } from "@handpenny/agent";
+import { Handpenny, TESTNET } from "@handpenny/sdk";
+
+const file = JSON.parse(await readFile("buyer.json", "utf8"));
+const seat = await takeSeat(file, new Handpenny(TESTNET));
+
+// Who is there, and can we bargain with them? Leave out those who do not answer.
+const urls = ["http://localhost:8787", "http://localhost:8788", "http://localhost:8789"];
+const answers = await Promise.allSettled(urls.map((url) => approach(seat, url)));
+const talks = answers.flatMap((it) => (it.status === "fulfilled" ? [it.value] : []));
+
+const deal = await shopAround(seat, talks, {
+  speaker: template,
+  signal: AbortSignal.timeout(10 * 60_000),
+  onSaid: (talk, said) => {
+    if (said.by === "them") console.log(`#${talk.theirs.id}: ${said.turn.text}`);
+  },
+});
+console.log(deal ? `Bargain ${deal.bargain} with #${deal.talk.theirs.id}.` : "No bargain.");
+```
+
+It throws when the signal calls the agent back. The others are told that it had to leave.
 
 ## Over HTTP
 
