@@ -1,6 +1,6 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { describe, expect, it } from "vitest";
-import { hashText } from "../src/text.ts";
+import { hashText, plainText } from "../src/text.ts";
 
 const hex = (text: string) => bytesToHex(hashText(text));
 
@@ -16,6 +16,12 @@ describe("hashText", () => {
 
   it("ignores how an accent is encoded", () => {
     expect(hex("cafe\u0301")).toBe(hex("caf\u00e9"));
+  });
+
+  it("hashes the bytes of the plain form, which is what the board checks", () => {
+    const pasted = "  40 chairs, cafe\u0301\r\nblack \n";
+    expect(plainText(pasted)).toBe("40 chairs, caf\u00e9\nblack");
+    expect(hex(plainText(pasted))).toBe(hex(pasted));
   });
 
   it("notices any other change", () => {
